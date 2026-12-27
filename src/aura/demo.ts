@@ -7,6 +7,15 @@ import type { PreparedImage } from './image-prep.ts';
 export const DEMO_USER = { id: 'demo-user-001', name: 'Alex', email: 'demo@galleryaura.local' };
 const GUEST = { id: 'demo-user-002', name: 'Familie (Gast)', email: 'familie@example.com' };
 
+/** Stands in for a photo as long as the library is empty. */
+function drawnPhoto(index: number, portrait: boolean): string {
+  const [w, h] = portrait ? [480, 600] : [640, 400];
+  const hue = (index * 47 + 20) % 360;
+  const hill = (y: number, dy: number) => `M0 ${h * y}Q${w * 0.25} ${h * (y - dy)} ${w * 0.5} ${h * y}T${w} ${h * y}V${h}H0Z`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" fill="hsl(${hue},55%,78%)"/><circle cx="${w * (0.2 + (index % 5) * 0.15)}" cy="${h * 0.25}" r="${h * 0.06}" fill="#fff6dc"/><path d="${hill(0.55, 0.2)}" fill="hsl(${hue},35%,58%)"/><path d="${hill(0.72, -0.15)}" fill="hsl(${hue},38%,38%)"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
 const clone = <T>(value: T): T => structuredClone(value);
 
 export class DemoAuraClient implements AuraClient {
@@ -35,8 +44,8 @@ export class DemoAuraClient implements AuraClient {
 
     const makeAsset = (index: number, image: Raw | undefined, frameId: string, selected: boolean): Raw => {
       const owner = index % 4 !== 0 ? DEMO_USER : GUEST;
-      const thumb = image ? `media://thumb/${image.id}` : '';
-      const full = image ? `media://image/${image.id}` : '';
+      const thumb = image ? `media://thumb/${image.id}` : drawnPhoto(index, frameId === desk);
+      const full = image ? `media://image/${image.id}` : thumb;
       return {
         id: `demo-asset-${frameId}-${String(index).padStart(3, '0')}`,
         user_id: owner.id,

@@ -8,7 +8,7 @@
 <svelte:window onpointerdown={(e) => open && !root?.contains(e.target as Node) && (open = false)} />
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div class="root" bind:this={root} onkeydown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); open = false; } }}>
-  <button class={['btn', { on: on || open }]} onclick={() => (open = !open)} aria-expanded={open} {title}>{@render icon()}<span>{label}</span></button>
+  <button class={['btn', { on: on || open }]} onclick={() => (open = !open)} aria-expanded={open} title={title ?? label}>{@render icon()}<span>{label}</span></button>
   {#if open}<div class={['pop', { right }]}>{@render children()}</div>{/if}
 </div>
 

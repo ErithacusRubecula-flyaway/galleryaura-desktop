@@ -35,6 +35,8 @@
     const input: CollectionInput = { name: name.trim(), color, hotkey: hotkey || null, folders, include_subfolders: sub, interval_seconds: Math.min(3600, Math.max(0.5, Number(interval) || 5)), mode, sort_by: by, sort_order: order };
     const saved = await attempt(() => (group ? api.groups.update(group.id, input) : api.groups.create(input)));
     if (!saved) return;
+    // The key must work the moment the dialog is gone.
+    await attempt(() => app.loadSide());
     close();
     if (play) await groupShow(saved);
   }

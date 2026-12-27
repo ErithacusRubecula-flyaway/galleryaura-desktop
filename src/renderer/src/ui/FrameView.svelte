@@ -168,13 +168,13 @@
 
 <style>
   .full { height: 100%; }
-  .page { display: grid; align-content: start; justify-items: stretch; gap: 16px; height: 100%; padding: 20px 28px 40px; overflow: auto; }
+  .page { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: stretch; gap: 16px; height: 100%; padding: 20px 28px 40px; overflow: auto; }
   .note { display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 14px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--panel); }
-  .now { display: flex; align-items: center; gap: 30px; }
+  .now { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 30px; }
   .device { flex: none; border: 12px solid #24211d; border-radius: 5px; background: #000; box-shadow: 0 0 0 1px var(--line-strong), 0 14px 30px rgb(0 0 0 / 0.35); overflow: hidden; }
   .device img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .panel { display: grid; flex: 1; gap: 14px; min-width: 0; }
-  .grid { display: grid; grid-template-columns: 110px 1fr; align-items: center; justify-items: start; gap: 8px 12px; }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1 1 360px; gap: 14px; min-width: 0; }
+  .grid { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; justify-items: start; gap: 8px 12px; }
   .grid input[type='range'] { width: 220px; }
   .seg button { display: inline-flex; align-items: center; gap: 5px; }
   .ok { color: var(--ok); font-weight: 600; }

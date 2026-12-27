@@ -67,3 +67,10 @@ test('official ways work without any account', async ({ gallery: { page, scan, o
   await page.keyboard.press('Enter');
   await expect.poll(() => readdirSync(bin, { recursive: true }).filter((f) => /\.(eml|jpg)$/.test(String(f))).length).toBe(2);
 });
+
+test('the demo has pictures even before the first folder', async ({ gallery: { page, call } }) => {
+  await call('aura.enableDemo');
+  await page.locator('[data-drop=frame] .main').first().click();
+  await expect(page.locator('.card')).toHaveCount(5);
+  await expect.poll(() => page.locator('main img').evaluateAll((all) => all.length > 5 && all.every((i) => (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
+});

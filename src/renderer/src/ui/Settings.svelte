@@ -122,15 +122,15 @@
 </Modal>
 
 <style>
-  .layout { display: grid; grid-template-columns: 150px 1fr; gap: 26px; min-height: 480px; }
+  .layout { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 26px; min-height: 480px; }
   .tabs { display: grid; align-content: start; gap: 2px; }
   .tabs button { height: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; text-align: left; }
   .tabs button:hover { background: var(--raised); }
   .tabs .on { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
-  .panel { display: grid; align-content: start; gap: 12px; min-width: 0; }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
   .panel > h3 { margin-top: 10px; }
   .set { display: flex; align-items: center; gap: 14px; min-height: 34px; }
-  .set > span { flex: 1; min-width: 0; }
+  .set > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   small { display: block; color: var(--muted); font-size: 12px; }
   .qr { display: grid; grid-template-columns: 180px 1fr; align-items: center; gap: 20px; }
   .code { padding: 10px; border-radius: 8px; background: #fff; }

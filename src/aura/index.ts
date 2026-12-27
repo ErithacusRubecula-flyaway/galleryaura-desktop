@@ -162,7 +162,7 @@ export function createAura(ctx: Ctx, options: AuraOptions = {}): Aura {
   /** Replaces a remote picture address by media://aura/<key> and remembers the address. */
   function mediaUrl(source: unknown): string | null {
     const url = String(source ?? '');
-    if (url.startsWith('media://')) return url;
+    if (url.startsWith('media://') || (demoMode() && url.startsWith('data:image/svg+xml,'))) return url;
     if (!isAllowedImageUrl(url)) return null;
     const key = createHash('sha256').update(url).digest('hex').slice(0, 32);
     if (!store.get(`img:${key}`)) store.set(`img:${key}`, url);

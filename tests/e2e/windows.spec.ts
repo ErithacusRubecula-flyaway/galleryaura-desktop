@@ -73,3 +73,43 @@ test('English interface has no German leftovers on the main surfaces', async ({ 
   await page.locator('.tile .photo').first().click({ button: 'right' });
   expect(await page.getByRole('menu').innerText()).not.toMatch(german);
 });
+
+test('nothing is cut off at the smallest window size, and a new group key works at once', async ({ gallery: { app, page, scan, call, open } }) => {
+  await scan();
+  await call('aura.enableDemo');
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.setSize(960, 620));
+  // Everything that scrolls sideways or sticks out of the window without being meant to.
+  const wide = () => page.evaluate(() => [...document.querySelectorAll<HTMLElement>('body, body *')].filter((e) => {
+    const s = getComputedStyle(e);
+    if (!e.checkVisibility() || s.textOverflow === 'ellipsis' || e.closest('[role=tablist], svg, .stage')) return false;
+    return (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(s.overflowX)) || e.getBoundingClientRect().right > innerWidth + 2;
+  }).map((e) => `${e.tagName}.${e.className}`).slice(0, 5));
+  for (const lang of ['de', 'en']) {
+    await call('settings.setUi', 'lang', lang);
+    await page.reload();
+    await page.locator('aside .brand').waitFor();
+    for (const nav of [/^(Startseite|Home)/, /^(Alle Bilder|All photos)/, /^(Duplikate|Duplicates)/]) {
+      await open(nav);
+      expect(await wide(), `${lang} ${nav}`).toEqual([]);
+    }
+    await page.keyboard.press('Control+a');
+    await page.locator('[data-drop=frame] .main').first().click();
+    await page.locator('.card').first().waitFor();
+    expect(await wide(), `${lang} frame`).toEqual([]);
+    await page.locator('aside footer').getByRole('button', { name: /Einstellungen|Settings/ }).click();
+    for (const tab of await page.getByRole('dialog').getByRole('tab').all()) {
+      await tab.click();
+      expect(await wide(), `${lang} settings ${await tab.innerText()}`).toEqual([]);
+    }
+    await page.keyboard.press('Escape');
+  }
+  await open(/^All photos/);
+  await page.keyboard.press('Control+a');
+  await page.getByRole('button', { name: 'New group' }).first().click();
+  await page.getByLabel('Name', { exact: true }).fill('Now');
+  await page.getByLabel('Key to assign photos').selectOption('4');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached' });
+  await page.keyboard.press('Control+4');
+  await expect(page.getByText('+7 → Now')).toBeVisible();
+});

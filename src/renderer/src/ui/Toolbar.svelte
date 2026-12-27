@@ -90,5 +90,5 @@
   .phone { position: relative; }
   .phone b { position: absolute; top: 1px; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--on-accent); font-size: 10px; line-height: 14px; }
   h3 { margin-bottom: 6px; }
-  @media (max-width: 1240px) { header :global(.btn:has(svg) > span) { display: none; } .sort select { width: 40px; color: transparent; } .sort option { color: var(--text); } }
+  @media (max-width: 1240px) { header :global(.btn:has(svg)) { gap: 0; font-size: 0; } .sort select { width: 40px; color: transparent; } .sort option { color: var(--text); } }
 </style>
