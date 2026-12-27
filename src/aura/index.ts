@@ -140,7 +140,11 @@ export function createAura(ctx: Ctx, options: AuraOptions = {}): Aura {
   });
 
   let demo: DemoAuraClient | null = null;
-  const demoClient = () => (demo ??= new DemoAuraClient(ctx.db, options.demoDelayMs));
+  const demoLang = () => {
+    const chosen = getSetting(ctx, 'ui.lang', '');
+    return (chosen ? chosen.includes('de') : Intl.DateTimeFormat().resolvedOptions().locale.startsWith('de')) ? 'de' : 'en';
+  };
+  const demoClient = () => (demo ??= new DemoAuraClient(ctx.db, options.demoDelayMs, demoLang()));
 
   function client(): AuraClient {
     if (demoMode()) return demoClient();

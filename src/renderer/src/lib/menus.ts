@@ -1,5 +1,5 @@
 import {
-  ArrowDownToLine, ArrowUpRight, Copy, Crop, Eye, EyeOff, FolderInput, FolderOpen, FolderPlus, Folders, Heart, Mail, MonitorPlay, Pencil, PictureInPicture2,
+  ArrowDownToLine, ArrowUpRight, Copy, Crop, Eye, EyeOff, FolderInput, FolderOpen, FolderPlus, Folders, Heart, Mail, MonitorPlay, Pencil, PictureInPicture2, Puzzle,
   RefreshCw, Scissors, Send, Trash2, Undo2, Unlink
 } from '@lucide/svelte';
 import type * as T from '@shared/types.ts';
@@ -21,7 +21,7 @@ function perFrame(label: string, icon: MenuItem['icon'], run: (frameId?: string)
 function folderItems(nodes: T.FolderNode[], pick: (path: string) => unknown): MenuEntry[] {
   return nodes.map((n) =>
     n.children.length
-      ? { label: n.name, icon: FolderOpen, items: () => [{ label: tr(`Hierher: ${n.name}`, `Here: ${n.name}`), icon: ArrowDownToLine, action: () => pick(n.path) }, null, ...folderItems(n.children, pick)] }
+      ? { label: n.name, icon: FolderOpen, hint: num(n.total_count), items: () => [{ label: tr(`Hierher: ${n.name}`, `Here: ${n.name}`), icon: ArrowDownToLine, action: () => pick(n.path) }, null, ...folderItems(n.children, pick)] }
       : { label: n.name, icon: FolderOpen, hint: num(n.total_count), action: () => pick(n.path) }
   );
 }
@@ -59,6 +59,10 @@ export function imageMenu(event: MouseEvent, image: T.ImageItem): void {
         { label: tr('Für den Web-Uploader vorbereiten', 'Prepare for the web uploader'), icon: ArrowDownToLine, action: () => act.exportForFrame(ids, 'web') },
         { label: tr('Als E-Mail-Entwürfe vorbereiten', 'Prepare as email drafts'), icon: Mail, action: () => act.exportForFrame(ids, 'mail') }
       ])
+    },
+    app.extensions.some((e) => !e.error) && {
+      label: tr('Erweiterungen', 'Extensions') + n, icon: Puzzle,
+      items: () => app.extensions.filter((e) => !e.error).map((e) => ({ label: e.name, action: () => act.runExtension(e, ids) }))
     },
     null,
     { label: tr('In den Papierkorb', 'Move to recycle bin') + n, icon: Trash2, hint: tr('Entf', 'Del'), danger: true, action: () => act.trash(ids) }

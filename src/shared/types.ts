@@ -188,6 +188,8 @@ export interface MovePreflight {
   ready: { image_id: number; filename: string; src_path: string; dst_path: string }[];
   conflicts: MoveConflict[];
   same_folder: number;
+  /** Files that are no longer on the disk. */
+  missing: number;
 }
 
 export interface MoveAction {
@@ -208,6 +210,15 @@ export interface UndoResult {
   undone: number;
   batch_id: string | null;
   errors: string[];
+}
+
+// ---- Extensions ----
+
+export interface ExtensionInfo {
+  file: string;
+  name: string;
+  /** Why the file cannot be used, or null. */
+  error: string | null;
 }
 
 // ---- Duplicates ----
@@ -243,6 +254,8 @@ export interface SessionTab {
   sort_order?: SortOrder;
   recursive?: boolean;
   scroll?: number;
+  /** How many photos were loaded, so that `scroll` can be reached again. */
+  loaded?: number;
 }
 
 export interface PipConfig {

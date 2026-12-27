@@ -1,9 +1,17 @@
 {
   "name": "galleryaura",
   "productName": "GalleryAura",
-  "version": "3.0.0-alpha.1",
+  "version": "3.0.0-beta.1",
   "description": "Local photo gallery for Windows with always-on-top slideshows, safe file management and digital photo frame support.",
   "author": "ErithacusRubecula",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ErithacusRubecula-flyaway/galleryaura-desktop.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "private": true,
   "type": "module",
   "main": "out/main/index.js",
@@ -13,7 +21,8 @@
     "start": "electron-vite preview",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "package": "electron-vite build && electron-builder --win --x64"
   },
   "dependencies": {
     "hash-wasm": "^4.13.0",
@@ -28,6 +37,7 @@
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",

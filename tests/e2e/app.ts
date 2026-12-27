@@ -47,7 +47,7 @@ export const test = base.extend<{ gallery: Gallery }>({
 
     const g = { photos, data, bin, problems: [] as string[] } as Gallery;
     const launch = async () => {
-      g.app = await _electron.launch({ args: [ROOT], env: { ...process.env, GALLERY_DATA_DIR: data } as Record<string, string> });
+      g.app = await _electron.launch({ ...(process.env['GALLERY_EXE'] ? { executablePath: process.env['GALLERY_EXE'] } : { args: [ROOT] }), env: { ...process.env, GALLERY_DATA_DIR: data } as Record<string, string> });
       // Test files must not end up in the recycle bin of whoever runs the tests.
       await g.app.evaluate(({ shell }, target) => {
         const fs = process.getBuiltinModule('node:fs/promises');

@@ -52,7 +52,8 @@ export interface CoreApi {
     undo: M<[], T.UndoResult>;
     createFolder: M<[parent: string, name: string], { path: string; name: string }>;
     renameFolder: M<[folder: string, newName: string], { old_path: string; new_path: string }>;
-    trashFolder: M<[folder: string], { images_removed: number }>;
+    /** `onlyIfEmpty` refuses as soon as anything lies inside, even in a subfolder. */
+    trashFolder: M<[folder: string, onlyIfEmpty?: boolean], { images_removed: number }>;
     emptyFolders: M<[], string[]>;
   };
   duplicates: {
@@ -178,6 +179,8 @@ export interface DesktopApi {
     listPips: M<[], string[]>;
     restorePips: M<[], number>;
     clearSavedPips: M<[], void>;
+    /** Unexpected errors of the interface, for app.log. */
+    logError: M<[message: string], void>;
     appInfo: M<[], { version: string; dataDir: string; electron: string }>;
   };
   pip: {
@@ -192,7 +195,17 @@ export interface DesktopApi {
   };
 }
 
-export type Api = CoreApi & AuraApi & MobileApi & DesktopApi;
+/** Own scripts in the data folder, see docs/extensions.md. */
+export interface ExtensionsApi {
+  extensions: {
+    list: M<[], T.ExtensionInfo[]>;
+    run: M<[file: string, imageIds: number[]], { message: string | null }>;
+    openFolder: M<[], void>;
+    addExample: M<[], void>;
+  };
+}
+
+export type Api = CoreApi & AuraApi & MobileApi & DesktopApi & ExtensionsApi;
 
 /** Events pushed from main to the windows. */
 export interface AppEvents {
@@ -200,6 +213,8 @@ export interface AppEvents {
   /** Something in the library changed; views reload. */
   'library-changed': { reason: string };
   'groups-changed': null;
+  /** The automatic backup could not be written. */
+  'backup-failed': { message: string };
   'duplicates': T.DuplicateStatus;
   'aura-queue': T.QueueSummary;
   'aura-changed': { frame_id: string | null };
@@ -223,6 +238,7 @@ export type ErrorCode =
   | 'aura_api'
   | 'network'
   | 'io'
+  | 'extension'
   | 'internal';
 
 /** The only error type that crosses the IPC border. `message` is German, the UI translates by `code`. */

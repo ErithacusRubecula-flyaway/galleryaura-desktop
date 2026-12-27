@@ -1120,7 +1120,7 @@
 
     if (infoStats) {
       dom.galleryStatsFooter.textContent =
-        `${tr("Schreibgeschützt")} · ${formatNumber(infoStats.total_images)} Fotos · ${formatNumber(infoStats.total_folders)} ${tr("Ordner")}`;
+        `${tr("Schreibgeschützt")} · ${formatNumber(infoStats.total_images)} ${tr("Fotos")} · ${formatNumber(infoStats.total_folders)} ${tr("Ordner")}`;
     }
   }
 
@@ -1939,7 +1939,7 @@
         if (state.tab === "folders" && !state.folderId && currentFolders.length > 0) {
           setHeader(
             tr("Ordner"),
-            `${formatNumber(currentFolders.length)} Ordner · ${formatNumber(info.total_images)} ${tr("Fotos")}`,
+            `${formatNumber(currentFolders.length)} ${tr("Ordner")} · ${formatNumber(info.total_images)} ${tr("Fotos")}`,
             false
           );
         }

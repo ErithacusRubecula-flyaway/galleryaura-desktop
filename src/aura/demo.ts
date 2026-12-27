@@ -5,7 +5,11 @@ import { AuraApiError, type AuraClient, type Raw, type UploadOptions, type Uploa
 import type { PreparedImage } from './image-prep.ts';
 
 export const DEMO_USER = { id: 'demo-user-001', name: 'Alex', email: 'demo@galleryaura.local' };
-const GUEST = { id: 'demo-user-002', name: 'Familie (Gast)', email: 'familie@example.com' };
+type Lang = 'de' | 'en';
+const TEXTS = {
+  de: { guest: 'Familie (Gast)', photo: 'Demo_Foto', sunset: 'Sonnenuntergang am Meer', holiday: 'Sommerurlaub', living: 'Wohnzimmer', desk: 'Schreibtisch', wifi: 'Demo-WLAN', added: 'hat neue Fotos aus GalleryAura hinzugefügt', praise: 'Mega schöne Aufnahme!', uploaded: (f: string) => `hat „${f}“ hochgeladen` },
+  en: { guest: 'Family (guest)', photo: 'Demo_photo', sunset: 'Sunset by the sea', holiday: 'Summer holiday', living: 'Living room', desk: 'Desk', wifi: 'Demo Wi-Fi', added: 'added new photos from GalleryAura', praise: 'What a lovely shot!', uploaded: (f: string) => `uploaded “${f}”` }
+} satisfies Record<Lang, unknown>;
 
 /** Stands in for a photo as long as the library is empty. */
 function drawnPhoto(index: number, portrait: boolean): string {
@@ -24,12 +28,17 @@ export class DemoAuraClient implements AuraClient {
   private readonly activities = new Map<string, Raw[]>();
   private readonly delayMs: number;
 
-  constructor(db: DatabaseSync, delayMs = 350) {
+  private readonly text: (typeof TEXTS)[Lang];
+
+  constructor(db: DatabaseSync, delayMs = 350, lang: Lang = 'de') {
     this.delayMs = delayMs;
+    this.text = TEXTS[lang];
     this.seed(db);
   }
 
   private seed(db: DatabaseSync): void {
+    const { text } = this;
+    const GUEST = { id: 'demo-user-002', name: text.guest, email: 'family@example.com' };
     let samples: Raw[] = [];
     try {
       samples = db
@@ -50,7 +59,7 @@ export class DemoAuraClient implements AuraClient {
         id: `demo-asset-${frameId}-${String(index).padStart(3, '0')}`,
         user_id: owner.id,
         user: owner,
-        original_file_name: image?.filename ?? `Demo_Foto_${String(index).padStart(2, '0')}.jpg`,
+        original_file_name: image?.filename ?? `${text.photo}_${String(index).padStart(2, '0')}.jpg`,
         width: image?.width ?? (frameId === living ? 1600 : 1200),
         height: image?.height ?? (frameId === living ? 1000 : 1500),
         rotation_cw: 0,
@@ -59,7 +68,7 @@ export class DemoAuraClient implements AuraClient {
         taken_at: image?.mtime ? new Date(Number(image.mtime) * 1000).toISOString() : now,
         uploaded_at: now,
         last_impression_at: index === 0 ? now : null,
-        caption: index === 0 ? 'Sonnenuntergang am Meer' : index === 2 ? 'Sommerurlaub' : '',
+        caption: index === 0 ? text.sunset : index === 2 ? text.holiday : '',
         best_thumb_url: thumb,
         best_preview_url: full,
         is_demo: true,
@@ -81,7 +90,7 @@ export class DemoAuraClient implements AuraClient {
       gestures_on: true,
       slideshow_auto: true,
       thanks_on: true,
-      wifi_network: 'Demo-WLAN',
+      wifi_network: text.wifi,
       software_version: '4.9.22-demo',
       last_impression_at: now,
       is_demo: true
@@ -89,7 +98,7 @@ export class DemoAuraClient implements AuraClient {
     this.frames.set(living, {
       ...base,
       id: living,
-      name: 'Wohnzimmer – Carver Mat 10.1"',
+      name: `${text.living} – Carver Mat 10.1"`,
       orientation: 0, // 0/1 = landscape, 2/3 = portrait
       display_aspect_ratio: '16:10',
       auto_brightness: true,
@@ -113,7 +122,7 @@ export class DemoAuraClient implements AuraClient {
     this.frames.set(desk, {
       ...base,
       id: desk,
-      name: 'Schreibtisch – Mason 9"',
+      name: `${text.desk} – Mason 9"`,
       orientation: 2,
       display_aspect_ratio: '4:5',
       auto_brightness: false,
@@ -142,8 +151,8 @@ export class DemoAuraClient implements AuraClient {
         type: 'added_photos',
         created_at: now,
         user: DEMO_USER,
-        message: 'hat neue Fotos aus GalleryAura hinzugefügt',
-        comments: [{ id: 'demo-c1', user: GUEST, content: 'Mega schöne Aufnahme!', created_at: now }]
+        message: text.added,
+        comments: [{ id: 'demo-c1', user: GUEST, content: text.praise, created_at: now }]
       }
     ]);
     this.activities.set(desk, []);
@@ -279,7 +288,7 @@ export class DemoAuraClient implements AuraClient {
       type: 'added_photos',
       created_at: now,
       user: DEMO_USER,
-      message: `hat „${image.originalFilename}“ hochgeladen`,
+      message: this.text.uploaded(image.originalFilename),
       comments: []
     });
     if (opts.beam) await this.gotoAsset(frameId, id, 0);

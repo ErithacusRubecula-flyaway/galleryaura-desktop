@@ -8,6 +8,7 @@ import { createMobile, setStaticDir } from '../mobile/index.ts';
 import { APP_NAME } from '../shared/brand.ts';
 import { type Api, AppError } from '../shared/api.ts';
 import { createDesktop, existingPaths } from './desktop.ts';
+import { createExtensions } from './extensions.ts';
 import { registerMediaScheme, serveMedia } from './media.ts';
 import { platform } from './platform.ts';
 import { Windows } from './windows.ts';
@@ -46,7 +47,7 @@ async function start(): Promise<void> {
   const mobile = createMobile(ctx);
   const desktop = createDesktop(ctx, core, windows);
 
-  const apiFor = (sender: WebContents): Api => ({ ...core, ...aura, ...mobile, ...desktop(sender) });
+  const apiFor = (sender: WebContents): Api => ({ ...core, ...aura, ...mobile, ...desktop(sender), ...createExtensions(ctx, () => apiFor(sender)) });
 
   /** Only our own windows may call in, and only `section.method` pairs that really exist. */
   const known = (sender: WebContents): boolean => sender.id === windows.main?.webContents.id || windows.pipOf(sender.id) !== undefined;

@@ -54,7 +54,7 @@
         onpointerenter={(e) => hover(item, index, e.currentTarget)} onclick={(e) => run(item, index, e.currentTarget)}>
         {#if item.color}<i style:background={item.color}></i>{:else if item.icon}<item.icon size={15} />{:else}<span></span>{/if}
         <span class="cut">{item.label}</span>
-        {#if item.items}<ChevronRight size={14} />{:else if item.hint}<small>{item.hint}</small>{/if}
+        {#if item.items || item.hint}<small>{item.hint}{#if item.items}<ChevronRight size={14} />{/if}</small>{/if}
       </button>
     {:else}<hr />{/if}
   {:else}<p class="muted">–</p>{/each}
@@ -67,7 +67,8 @@
   button:hover:not(:disabled), button:focus, .open { background: var(--raised); outline: 0; }
   button.danger { color: var(--danger); }
   i { width: 10px; height: 10px; margin: 3px; border-radius: 50%; }
-  small { color: var(--faint); }
+  small { display: flex; align-items: center; gap: 4px; color: var(--faint); }
+  small :global(svg) { color: var(--text); }
   hr { margin: 5px 4px; border: 0; border-top: 1px solid var(--line); }
   p { padding: 6px 10px; }
 </style>

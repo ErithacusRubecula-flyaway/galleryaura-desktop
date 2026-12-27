@@ -123,6 +123,7 @@ export function createDesktop(ctx: Ctx, core: CoreApi, windows: Windows): (sende
           return saved_pips.length;
         },
         clearSavedPips: () => core.settings.savePips([]),
+        logError: (message) => ctx.log('error', 'renderer', String(message).slice(0, 4000)),
         appInfo: () => ({ version: app.getVersion(), dataDir: ctx.dirs.data, electron: process.versions.electron })
       },
       pip: {

@@ -24,7 +24,8 @@ export function buildBackupPayload(ctx: Ctx): BackupPayload {
     sort_by: cleanSortBy(r.sort_by),
     sort_order: cleanSortOrder(r.sort_order),
   }));
-  const links: Record<string, string[]> = {};
+  // No prototype: a group may be called "constructor".
+  const links = Object.create(null) as Record<string, string[]>;
   for (const r of all<{ name: string; image_path: string }>(
     ctx.db, 'SELECT c.name, ci.image_path FROM collection_images ci JOIN collections c ON c.id = ci.collection_id ORDER BY c.id, ci.image_path',
   )) (links[r.name] ??= []).push(r.image_path);
@@ -94,7 +95,8 @@ export function flushBackup(ctx: Ctx): void {
   try {
     writeBackupFile(ctx, 'auto');
   } catch (e) {
-    ctx.log('warn', 'Automatische Sicherung fehlgeschlagen', e);
+    ctx.log('error', 'Automatische Sicherung fehlgeschlagen', e);
+    ctx.emit('backup-failed', { message: e instanceof Error ? e.message : String(e) });
   }
 }
 

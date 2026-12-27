@@ -8,7 +8,7 @@ export interface Tab extends T.SessionTab {
   key: number;
   seed: number;
 }
-export type Panel = 'general' | 'folders' | 'phone' | 'frames' | 'shortcuts';
+export type Panel = 'general' | 'folders' | 'phone' | 'frames' | 'shortcuts' | 'extensions';
 
 const PAGE = 240;
 const seed = () => Math.floor(Math.random() * 1e9);
@@ -23,6 +23,7 @@ class App {
   stats = $state.raw<T.LibraryStats | null>(null);
   tree = $state.raw<T.FolderNode[]>([]);
   groups = $state.raw<T.Collection[]>([]);
+  extensions = $state.raw<T.ExtensionInfo[]>([]);
   scan = $state.raw<T.ScanStatus | null>(null);
   safe = $state(true);
   targets = $state.raw<T.QuickTargets>({});
@@ -112,11 +113,12 @@ class App {
     this.queue ??= aura.queue;
     this.mobile ??= mobile;
     this.scan ??= scan;
-    await Promise.all([this.loadSide(), this.loadFrames()]);
+    await Promise.all([this.loadSide(), this.loadFrames(), this.loadExtensions()]);
     this.tabs = session.tabs.length ? session.tabs.map((t) => this.newTab(t)) : [this.newTab()];
     this.active = Math.min(Math.max(0, session.active_index), this.tabs.length - 1);
     this.ready = true;
     await this.reload();
+    if (this.savedPips.length && this.tab.view !== 'home') overlay.toast(tr('Beim letzten Mal waren Diashows offen', 'Slideshows were open last time'), { action: { label: tr('Wieder öffnen', 'Open again'), run: () => this.restorePips() } });
     if (mobile.auto_start && mobile.show_qr_on_start) this.settings = 'phone';
   }
 
@@ -128,6 +130,8 @@ class App {
       timer = setTimeout(() => void attempt(() => Promise.all([this.loadSide(), this.refresh()])), 250);
     };
     on('library-changed', refresh);
+    // Back from the editor: a new or changed extension is there at once.
+    window.addEventListener('focus', () => void this.loadExtensions());
     window.addEventListener('pagehide', () => this.ready && this.writeSession());
     on('groups-changed', refresh);
     on('scan', (s) => {
@@ -138,6 +142,7 @@ class App {
       else overlay.toast(tr(`Eingelesen: ${s.files_added} neu, ${s.files_removed} entfernt`, `Scan done: ${s.files_added} new, ${s.files_removed} removed`));
       refresh();
     });
+    on('backup-failed', ({ message }) => fail(tr(`Die automatische Sicherung ist fehlgeschlagen: ${message}`, `The automatic backup failed: ${message}`)));
     on('duplicates', (d) => (this.duplicates = d));
     on('aura-queue', (q) => (this.queue = q));
     on('aura-changed', () => void this.loadFrames());
@@ -149,6 +154,20 @@ class App {
       this.open({ view: 'folder', folder: image.folder_path, recursive: false }, true);
       await this.view(image_id);
     }));
+  }
+
+  /** Offered on the home page and, when another tab is in front, as a message. Only the first click counts. */
+  restorePips(): Promise<void> {
+    return attempt(async () => {
+      if (!this.savedPips.length) return;
+      const n = await api.desktop.restorePips();
+      this.savedPips = [];
+      overlay.toast(tr(`${n} Diashow-Fenster geöffnet`, `${n} slideshow windows opened`));
+    }).then(() => undefined);
+  }
+
+  async loadExtensions(): Promise<void> {
+    this.extensions = await api.extensions.list().catch(() => []);
   }
 
   async loadSide(): Promise<void> {
@@ -178,7 +197,7 @@ class App {
     this.selected.clear();
     this.anchor = null;
     this.saveSession();
-    if (this.listing) await this.fetch(0, PAGE);
+    if (this.listing) await this.fetch(0, Math.max(PAGE, this.tab.scroll ? (this.tab.loaded ?? 0) : 0));
     else this.request++;
   }
 
@@ -194,6 +213,11 @@ class App {
     if (!this.loading && this.items.length < this.total) await this.fetch(this.items.length, PAGE);
   }
 
+  /** Loads up to a position of the current view, e.g. the photo the viewer was closed at. */
+  async loadTo(index: number): Promise<void> {
+    if (index >= this.items.length && index < this.total) await this.fetch(this.items.length, index + PAGE - this.items.length);
+  }
+
   private async fetch(offset: number, limit: number): Promise<void> {
     const ticket = ++this.request;
     this.loading = true;
@@ -207,8 +231,14 @@ class App {
         total = page.total;
         if (!page.items.length) break;
       } while (found.length < limit && offset + found.length < total);
-      this.items = offset ? [...this.items, ...found] : found;
+      const known = new Set(offset ? this.items.map((i) => i.id) : []);
+      const fresh = found.filter((i) => !known.has(i.id));
+      this.items = offset ? [...this.items, ...fresh] : found;
       this.total = total;
+      const tab = this.tabs[this.active];
+      if (tab) tab.loaded = this.items.length;
+      // The list shifted while it was being read (a scan is adding photos): read it again in one go.
+      if (fresh.length < found.length) void this.refresh();
     } catch (error) {
       if (ticket === this.request) fail(error);
     } finally {
@@ -227,8 +257,15 @@ class App {
     void this.reload();
   }
   change(patch: Partial<Tab>): void {
-    Object.assign(this.tabs[this.active]!, patch, { scroll: 0 });
+    Object.assign(this.tabs[this.active]!, patch, { scroll: 0, loaded: 0 });
     void this.reload();
+  }
+  /** A search belongs to the tab it was typed in, even if another one is in front by now. */
+  search(key: number, q: string): void {
+    if (key === this.tab.key) return this.listing ? this.change({ q }) : q.trim() ? this.open({ view: 'all', q }) : undefined;
+    const tab = this.tabs.find((t) => t.key === key);
+    if (tab && !['home', 'aura', 'duplicates'].includes(tab.view)) Object.assign(tab, { q, scroll: 0, loaded: 0 });
+    this.saveSession();
   }
   openFrame(id: string, fresh = false): void {
     const at = this.tabs.findIndex((t) => t.view === 'aura' && t.frame_id === id);

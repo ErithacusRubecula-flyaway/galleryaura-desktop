@@ -29,10 +29,12 @@ test('slideshow window: controls, group key, open in main window, restore', asyn
   await expect(gallery.page.getByRole('dialog').getByText(/ \/ 3/)).toBeVisible();
 
   await gallery.restart();
+  // As a message in any tab, and as a line on the home page.
+  await expect(gallery.page.getByText('Beim letzten Mal waren Diashows offen', { exact: true })).toBeVisible();
   await gallery.page.getByRole('button', { name: 'Startseite' }).first().click();
-  await expect(gallery.page.getByText('Beim letzten Mal waren Diashows offen')).toBeVisible();
+  await expect(gallery.page.locator('.home').getByText('Beim letzten Mal waren Diashows offen')).toBeVisible();
   const again = gallery.app.waitForEvent('window');
-  await gallery.page.getByRole('button', { name: 'Wieder öffnen' }).click();
+  await gallery.page.locator('.home').getByRole('button', { name: 'Wieder öffnen' }).click();
   await expect((await again).getByText('/ 7', { exact: false })).toBeAttached();
 });
 
@@ -63,7 +65,7 @@ test('English interface has no German leftovers on the main surfaces', async ({ 
   await page.locator('aside footer').getByRole('button', { name: 'Einstellungen' }).click();
   await page.getByRole('button', { name: 'English' }).click();
   const german = /[äöüß]|\b(und|der|die|das|nicht|mit|Bilder|Ordner|Rahmen|Gruppe|keine?|alle)\b/;
-  for (const tab of ['General', 'Phone', 'Photo frames', 'Shortcuts']) {
+  for (const tab of ['General', 'Phone', 'Photo frames', 'Extensions', 'Shortcuts']) {
     await page.getByRole('tab', { name: tab, exact: true }).click();
     const text = (await page.getByRole('dialog').innerText()).replace(/Deutsch|Wohnzimmer.*|Schreibtisch.*|C:\\.*/g, '');
     expect(text, tab).not.toMatch(german);

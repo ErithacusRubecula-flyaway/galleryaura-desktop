@@ -27,7 +27,7 @@
   {#if app.savedPips.length}
     <div class="note">
       <span class="grow">{tr('Beim letzten Mal waren Diashows offen: ', 'Slideshows were open last time: ')}<strong>{app.savedPips.slice(0, 4).map((p) => p.title).join(', ')}{app.savedPips.length > 4 ? tr(` und ${app.savedPips.length - 4} weitere`, ` and ${app.savedPips.length - 4} more`) : ''}</strong></span>
-      <button class="btn small" onclick={() => run(async () => { await api.desktop.restorePips(); app.savedPips = []; })}>{tr('Wieder öffnen', 'Open again')}</button>
+      <button class="btn small" onclick={() => app.restorePips()}>{tr('Wieder öffnen', 'Open again')}</button>
       <button class="icon small" onclick={() => run(async () => { await api.desktop.clearSavedPips(); app.savedPips = []; })} aria-label={tr('Verwerfen', 'Dismiss')}><X size={15} /></button>
     </div>
   {/if}

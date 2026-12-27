@@ -1,7 +1,7 @@
 import type * as T from '@shared/types.ts';
 import { app, baseName, inside, same } from './app.svelte.ts';
 import { api } from './bridge.ts';
-import { photos, tr } from './i18n.svelte.ts';
+import { foreign, photos, tr } from './i18n.svelte.ts';
 import { attempt, fail, overlay } from './overlay.svelte.ts';
 
 const undoAction = () => ({ label: tr('Rückgängig', 'Undo'), run: () => undo() });
@@ -24,7 +24,7 @@ export async function trash(ids: number[]): Promise<boolean> {
   const result = await attempt(() => api.files.trash(ids));
   if (!result) return false;
   ids.forEach((id) => app.selected.delete(id));
-  if (result.errors.length) fail(result.errors.slice(0, 3).join('\n'));
+  if (result.errors.length) fail(result.errors.slice(0, 3).map(foreign).join('\n'));
   else overlay.toast(tr(`${photos(result.trashed)} im Papierkorb`, `${photos(result.trashed)} in the recycle bin`));
   return result.trashed > 0;
 }
@@ -41,7 +41,7 @@ export async function undo(): Promise<void> {
   if (!unlocked()) return;
   const result = await attempt(() => api.files.undo());
   if (!result) return;
-  if (result.errors.length) fail(result.errors.slice(0, 3).join('\n'));
+  if (result.errors.length) fail(result.errors.slice(0, 3).map(foreign).join('\n'));
   else overlay.toast(result.undone ? tr(`${result.undone} Aktion(en) rückgängig gemacht`, `${result.undone} action(s) undone`) : tr('Nichts zum Rückgängigmachen', 'Nothing to undo'));
 }
 
@@ -56,7 +56,8 @@ export async function move(ids: number[], folder: string): Promise<void> {
       if (!choice) return;
       actions = [...actions, ...choice];
     }
-    if (!actions.length) return overlay.toast(tr('Alles liegt schon in diesem Ordner', 'Everything is already in this folder'));
+    if (check.missing) fail(tr(`${check.missing} Dateien liegen nicht mehr auf der Platte`, `${check.missing} files are no longer on the disk`));
+    if (!actions.length) return check.same_folder ? overlay.toast(tr('Alles liegt schon in diesem Ordner', 'Everything is already in this folder')) : undefined;
     const r = await api.files.executeMove(actions, folder);
     ids.forEach((id) => app.selected.delete(id));
     const parts = [
@@ -67,7 +68,7 @@ export async function move(ids: number[], folder: string): Promise<void> {
       check.same_folder && tr(`${check.same_folder} schon dort`, `${check.same_folder} already there`)
     ].filter(Boolean);
     overlay.toast(`${parts.join(' · ')} → ${baseName(folder)}`, r.moved + r.replaced ? { action: undoAction() } : {});
-    if (r.errors.length) fail(r.errors.slice(0, 3).join('\n'));
+    if (r.errors.length) fail(r.errors.slice(0, 3).map(foreign).join('\n'));
   });
 }
 
@@ -140,7 +141,7 @@ export async function exportGroup(group: T.Collection, mode: 'copy' | 'move'): P
   const r = await attempt(() => api.groups.exportTo(group.id, folder, mode));
   if (!r) return;
   overlay.toast(`${photos(r.done)} → ${baseName(folder)}`);
-  if (r.errors.length) fail(r.errors.slice(0, 3).join('\n'));
+  if (r.errors.length) fail(r.errors.slice(0, 3).map(foreign).join('\n'));
 }
 
 // ---- Slideshow windows ----
@@ -223,6 +224,11 @@ export async function syncGroup(group: T.Collection, mode: 'additive' | 'exclusi
 }
 
 /** Official ways: prepared files for the web uploader, or mail drafts. */
+export async function runExtension(extension: T.ExtensionInfo, ids: number[]): Promise<void> {
+  const done = await attempt(() => api.extensions.run(extension.file, ids));
+  if (done?.message) overlay.toast(done.message);
+}
+
 export async function exportForFrame(ids: number[], kind: 'web' | 'mail'): Promise<void> {
   let email = '';
   if (kind === 'mail') {
@@ -235,5 +241,5 @@ export async function exportForFrame(ids: number[], kind: 'web' | 'mail'): Promi
   const r = await attempt(() => (kind === 'web' ? api.aura.exportForWebUploader(ids, folder) : api.aura.exportMailDrafts(ids, folder, email)));
   if (!r) return;
   overlay.toast(tr(`${r.written} Dateien fertig`, `${r.written} files ready`), { action: { label: tr('Ordner öffnen', 'Open folder'), run: () => attempt(() => api.desktop.openPath(r.folder)) } });
-  if (r.errors.length) fail(r.errors.slice(0, 3).join('\n'));
+  if (r.errors.length) fail(r.errors.slice(0, 3).map(foreign).join('\n'));
 }

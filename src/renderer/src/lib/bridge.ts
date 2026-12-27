@@ -31,12 +31,20 @@ export const api = new Proxy({} as Remote<Api>, {
   get: (_, section: string) => new Proxy({}, { get: (_t, name: string) => (...args: unknown[]) => call(`${section}.${name}`, args) })
 });
 
+/** Unexpected errors of the interface end up in app.log, next to those of the main process. */
+export function reportErrors(): void {
+  const send = (error: unknown) => void api.desktop.logError(error instanceof Error ? (error.stack ?? error.message) : String(error)).catch(() => {});
+  window.addEventListener('error', (e) => send(e.error ?? e.message));
+  window.addEventListener('unhandledrejection', (e) => send(e.reason));
+}
+
 export const on = <K extends keyof AppEvents>(event: K, listener: (payload: AppEvents[K]) => void): (() => void) =>
   window.bridge.on(event, listener as (payload: unknown) => void);
 
 function explain(code: ErrorCode, message: string, detail?: string): string {
   const english: Record<ErrorCode, string> = {
     safe_mode: 'Files are protected. Unlock editing first.',
+    extension: message,
     not_found: 'Not found.',
     exists: 'That name already exists.',
     invalid_name: 'This name is not allowed.',

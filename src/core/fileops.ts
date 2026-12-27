@@ -11,6 +11,7 @@ import { getGroup } from './groups.ts';
 import { blake2bFileHex } from './hash.ts';
 import { buildCollectionWhere } from './images.ts';
 import { findRootId, relocateFile, relocateFolder } from './paths.ts';
+import { isEmptyFolder } from './roots.ts';
 import { requireWritable } from './settings.ts';
 import { readDimensions } from './thumbs.ts';
 import { errText, isDir, isFile, normalizePath, nowSec, samePath, statOrNull } from './util.ts';
@@ -141,6 +142,40 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
     }
   }
 
+  /**
+   * Puts `src` in the place of `dst`. The new photo is brought next to the old one first, so the old one
+   * only goes to the recycle bin once nothing but a rename is left to do.
+   */
+  async function replaceIndexed(src: string, dst: string, batch: string): Promise<void> {
+    const ext = path.win32.extname(dst);
+    const waiting = `${dst.slice(0, dst.length - ext.length)}.${randomUUID().slice(0, 8)}${ext}`;
+    await moveFile(ctx, src, waiting);
+    try {
+      await ctx.platform.trash(dst);
+    } catch (e) {
+      await moveFile(ctx, waiting, src);
+      throw e;
+    }
+    run(ctx.db, 'DELETE FROM images WHERE path_eq(path, ?)', dst.toLowerCase());
+    try {
+      await moveFile(ctx, waiting, dst);
+    } catch (e) {
+      await moveFile(ctx, waiting, src);
+      throw e;
+    }
+    tx(ctx.db, () => {
+      relocateFile(ctx, src, dst);
+      record(batch, 'move', src, dst);
+    });
+  }
+
+  /** The copy that stays takes over favourite and groups of the one that goes. */
+  function inherit(from: Row, to: string): void {
+    const kept = get<{ path: string }>(ctx.db, 'SELECT path FROM images WHERE path_eq(path, ?)', to.toLowerCase())?.path ?? to;
+    run(ctx.db, 'INSERT OR IGNORE INTO collection_images (collection_id, image_path, added_at) SELECT collection_id, ?, added_at FROM collection_images WHERE image_path = ?', kept, from.path);
+    run(ctx.db, 'UPDATE images SET is_favorite = 1 WHERE path = ? AND EXISTS (SELECT 1 FROM images WHERE id = ? AND is_favorite = 1)', kept, from.id);
+  }
+
   async function describe(file: string): Promise<DiskFile> {
     const s = await stat(file);
     const row = get<Row>(ctx.db, 'SELECT id, path, folder_path, filename, width, height FROM images WHERE path = ?', file);
@@ -155,10 +190,13 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
     preflightMove: (imageIds: number[], targetFolder: string): Promise<MovePreflight> =>
       writable(async () => {
         const target = await existingDir(targetFolder);
-        const result: MovePreflight = { target_folder: target, ready: [], conflicts: [], same_folder: 0 };
+        const result: MovePreflight = { target_folder: target, ready: [], conflicts: [], same_folder: 0, missing: 0 };
         for (const id of imageIds) {
           const row = imageRow(id);
-          if (!row || !(await isFile(row.path))) continue;
+          if (!row || !(await isFile(row.path))) {
+            result.missing++;
+            continue;
+          }
           const dst = path.win32.join(target, row.filename);
           if (samePath(row.path, dst) || (await sameEntry(row.path, dst))) {
             result.same_folder++;
@@ -179,6 +217,7 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
       writable(async () => {
         const target = await existingDir(targetFolder);
         const result: MoveResult = { batch_id: newBatch(), moved: 0, replaced: 0, trashed: 0, skipped: 0, errors: [] };
+        const placed = new Set<string>();
         for (const action of actions) {
           if (action.resolution === 'skip') {
             result.skipped++;
@@ -197,26 +236,31 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
             if (action.resolution === 'trash_source') {
               if (!occupied) throw new AppError('not_found', 'Im Ziel liegt keine gleichnamige Datei mehr, die Quelle bleibt erhalten.');
               await ctx.platform.trash(row.path);
-              run(ctx.db, 'DELETE FROM images WHERE id = ?', row.id);
+              tx(ctx.db, () => {
+                inherit(row, dst);
+                run(ctx.db, 'DELETE FROM images WHERE id = ?', row.id);
+              });
               result.trashed++;
               continue;
             }
-            let replacing = false;
             if (occupied) {
-              if (action.resolution === 'replace') {
+              // Two photos of one move never replace each other.
+              if (action.resolution === 'replace' && !placed.has(dst.toLowerCase())) {
                 if (!(await isFile(dst))) throw new AppError('exists', 'Im Ziel liegt ein Ordner mit diesem Namen.');
-                await ctx.platform.trash(dst);
-                run(ctx.db, 'DELETE FROM images WHERE path_eq(path, ?)', dst.toLowerCase());
-                replacing = true;
-              } else if (action.resolution === 'rename') dst = await uniquePath(target, row.filename);
+                await replaceIndexed(row.path, dst, result.batch_id);
+                placed.add(dst.toLowerCase());
+                result.replaced++;
+                continue;
+              }
+              if (action.resolution === 'rename' || action.resolution === 'replace') dst = await uniquePath(target, row.filename);
               else {
                 result.skipped++;
                 continue;
               }
             }
             await moveIndexed(row.path, dst, result.batch_id, 'move');
-            if (replacing) result.replaced++;
-            else result.moved++;
+            placed.add(dst.toLowerCase());
+            result.moved++;
           } catch (e) {
             result.errors.push(`${row.filename}: ${errText(e)}`);
           }
@@ -276,6 +320,7 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
         for (const op of ops) {
           const src = op.src_path;
           const dst = op.dst_path;
+          let settled = true;
           try {
             const folder = op.op_type === 'rename_folder';
             if (!(await (folder ? isDir(dst) : isFile(dst)))) throw new AppError('not_found', `Nicht mehr vorhanden: ${dst}`);
@@ -302,8 +347,10 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
             result.undone++;
           } catch (e) {
             result.errors.push(errText(e));
+            // A file that is only locked for the moment can be brought back with the next try.
+            settled = e instanceof AppError;
           }
-          run(ctx.db, 'UPDATE file_operations SET undone = 1 WHERE id = ?', op.id);
+          if (settled) run(ctx.db, 'UPDATE file_operations SET undone = 1 WHERE id = ?', op.id);
         }
         if (result.undone) {
           changed('undo');
@@ -344,9 +391,10 @@ export function createFileOps(ctx: Ctx, rescan: (folder: string) => void) {
         return { old_path: src, new_path: dst };
       }),
 
-    trashFolder: (folder: string) =>
+    trashFolder: (folder: string, onlyIfEmpty = false) =>
       writable(async () => {
         const norm = await libraryFolder(folder);
+        if (onlyIfEmpty && !(await isEmptyFolder(norm))) throw new AppError('exists', 'Der Ordner ist nicht mehr leer.');
         await ctx.platform.trash(norm);
         const removed = tx(ctx.db, () => {
           const n = run(ctx.db, 'DELETE FROM images WHERE path_under(folder_path, ?)', norm.toLowerCase()).changes;

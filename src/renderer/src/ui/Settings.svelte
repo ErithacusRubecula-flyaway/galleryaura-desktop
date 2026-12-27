@@ -5,12 +5,12 @@
   import { addFolder, removeRoot, setSafe } from '../lib/actions.ts';
   import { app, type Panel } from '../lib/app.svelte.ts';
   import { api } from '../lib/bridge.ts';
-  import { date, i18n, num, photos, tr } from '../lib/i18n.svelte.ts';
+  import { date, foreign, i18n, num, photos, tr } from '../lib/i18n.svelte.ts';
   import { run } from '../lib/menus.ts';
   import { attempt, overlay } from '../lib/overlay.svelte.ts';
   import Modal from './Modal.svelte';
 
-  const panels = $derived([['general', tr('Allgemein', 'General')], ['folders', tr('Ordner', 'Folders')], ['phone', tr('Handy', 'Phone')], ['frames', tr('Bilderrahmen', 'Photo frames')], ['shortcuts', tr('Tastenkürzel', 'Shortcuts')]] as [Panel, string][]);
+  const panels = $derived([['general', tr('Allgemein', 'General')], ['folders', tr('Ordner', 'Folders')], ['phone', tr('Handy', 'Phone')], ['frames', tr('Bilderrahmen', 'Photo frames')], ['extensions', tr('Erweiterungen', 'Extensions')], ['shortcuts', tr('Tastenkürzel', 'Shortcuts')]] as [Panel, string][]);
   let roots = $state.raw<Root[]>([]);
   let defaults = $state.raw<ConflictDefaults | null>(null);
   let about = $state.raw<{ version: string; dataDir: string; electron: string } | null>(null);
@@ -32,7 +32,7 @@
     const path = await api.desktop.pickFile('legacy-db');
     if (!path) return;
     const r = await api.backup.importLegacyDb(path);
-    overlay.toast(tr(`Übernommen: ${r.roots} Ordner, ${r.images} Bilder, ${r.collections} Gruppen, ${r.favorites} Favoriten`, `Imported: ${r.roots} folders, ${r.images} photos, ${r.collections} groups, ${r.favorites} favourites`));
+    overlay.toast(tr(`Übernommen: ${r.roots} Ordner, ${r.images} Bilder, ${r.collections} Gruppen, ${r.favorites} Favoriten. Rahmen-Anmeldung, offene Uploads und Tabs bitte neu einrichten.`, `Imported: ${r.roots} folders, ${r.images} photos, ${r.collections} groups, ${r.favorites} favourites. Please set up frame sign-in, open uploads and tabs again.`));
   });
   const phone = (work: () => Promise<typeof app.mobile>) => run(async () => (app.mobile = await work()));
   const target = (d: keyof QuickTargets, clear = false) => run(async () => {
@@ -57,7 +57,7 @@
       {#if app.settings === 'general'}
         <section class="set"><span>{tr('Sprache', 'Language')}</span><div class="seg"><button class={{ on: i18n.lang === 'de' }} onclick={() => app.setUi('lang', 'de')}>Deutsch</button><button class={{ on: i18n.lang === 'en' }} onclick={() => app.setUi('lang', 'en')}>English</button></div></section>
         <section class="set"><span>{tr('Darstellung', 'Appearance')}</span><div class="seg">{#each [['system', tr('Wie Windows', 'Like Windows')], ['light', tr('Hell', 'Light')], ['dark', tr('Dunkel', 'Dark')]] as [v, l]}<button class={{ on: app.theme === v }} onclick={() => app.setUi('theme', v!)}>{l}</button>{/each}</div></section>
-        <section class="set"><span>{tr('Dateien schützen', 'Protect files')}<small>{tr('Sperrt Verschieben, Umbenennen, Löschen und das Entfernen vom Rahmen.', 'Blocks moving, renaming, deleting and removal from the frame.')}</small></span><input type="checkbox" checked={app.safe} onchange={(e) => setSafe(e.currentTarget.checked)} aria-label={tr('Dateien schützen', 'Protect files')} /></section>
+        <section class="set"><span>{tr('Dateien schützen', 'Protect files')}<small>{tr('Sperrt Verschieben, Umbenennen und Löschen von Dateien und das Löschen in der Rahmenansicht.', 'Blocks moving, renaming and deleting files, and deleting in the frame view.')}</small></span><input type="checkbox" checked={app.safe} onchange={(e) => setSafe(e.currentTarget.checked)} aria-label={tr('Dateien schützen', 'Protect files')} /></section>
         {#if defaults}
           {#each [['exact', tr('Vorgabe bei identischer Datei im Ziel', 'Default for an identical file at the target')], ['diff', tr('Vorgabe bei gleichem Namen, anderem Inhalt', 'Default for same name, different content')]] as [k, l]}
             <section class="set"><span>{l}</span><select class="field" value={defaults[k as 'exact']} aria-label={l} onchange={(e) => { const v = e.currentTarget.value; run(async () => (defaults = await api.settings.setConflictDefaults({ [k!]: v }))); }}><option value="skip">{tr('Überspringen', 'Skip')}</option><option value="replace">{tr('Ersetzen', 'Replace')}</option><option value="trash_source">{tr('Quelle in den Papierkorb', 'Bin the source')}</option><option value="rename">{tr('Beide behalten', 'Keep both')}</option></select></section>
@@ -83,12 +83,12 @@
         {/each}
         <h3>{tr('Leere Ordner', 'Empty folders')}</h3>
         <div><button class="btn small" onclick={() => run(async () => (empties = await api.files.emptyFolders()))}>{tr('Leere Ordner suchen', 'Find empty folders')}</button></div>
-        {#if empties}{#each empties as e}<div class="row"><span class="grow cut" title={e}>{e}</span><button class="icon small" onclick={() => run(() => api.desktop.revealFolder(e))} aria-label={tr('Im Explorer öffnen', 'Open in Explorer')} title={tr('Im Explorer öffnen', 'Open in Explorer')}><FolderOpen size={14} /></button><button class="icon small" onclick={() => run(async () => { await api.files.trashFolder(e); empties = await api.files.emptyFolders(); })} aria-label={tr('In den Papierkorb', 'Move to recycle bin')} title={tr('In den Papierkorb', 'Move to recycle bin')}><Trash2 size={14} /></button></div>{:else}<p class="muted">{tr('Keine leeren Ordner.', 'No empty folders.')}</p>{/each}{/if}
+        {#if empties}{#each empties as e}<div class="row"><span class="grow cut" title={e}>{e}</span><button class="icon small" onclick={() => run(() => api.desktop.revealFolder(e))} aria-label={tr('Im Explorer öffnen', 'Open in Explorer')} title={tr('Im Explorer öffnen', 'Open in Explorer')}><FolderOpen size={14} /></button><button class="icon small" onclick={() => run(async () => { await api.files.trashFolder(e, true); empties = await api.files.emptyFolders(); })} aria-label={tr('In den Papierkorb', 'Move to recycle bin')} title={tr('In den Papierkorb', 'Move to recycle bin')}><Trash2 size={14} /></button></div>{:else}<p class="muted">{tr('Keine leeren Ordner.', 'No empty folders.')}</p>{/each}{/if}
 
       {:else if app.settings === 'phone' && app.mobile}
         {const m = $derived(app.mobile!)}
         <div class="row"><strong class="grow">{m.running ? tr(`An, erreichbar unter ${m.lan_ip}:${m.port}`, `On, reachable at ${m.lan_ip}:${m.port}`) : tr('Aus', 'Off')}</strong>{#if m.running}<button class="btn" onclick={() => phone(() => api.mobile.stop())}>{tr('Ausschalten', 'Turn off')}</button>{:else}<button class="btn primary" onclick={() => phone(() => api.mobile.start())}>{tr('Einschalten', 'Turn on')}</button>{/if}</div>
-        {#if m.error}<p class="bad">{m.error}</p>{/if}
+        {#if m.error}<p class="bad">{foreign(m.error)}</p>{/if}
         <p class="muted">{tr('Handy und PC müssen im selben WLAN sein. Das Handy kann Bilder nur ansehen, nichts ändern. Der Code gilt für ein Gerät und wird danach neu erzeugt.', 'Phone and PC must share the same Wi-Fi. The phone can only view photos and change nothing. The code works for one device and is renewed afterwards.')}</p>
         {#if m.running && m.qr_svg}
           <div class="qr"><div class="code" role="img" aria-label={tr('QR-Code zum Verbinden', 'QR code to connect')}>{@html m.qr_svg}</div>
@@ -112,6 +112,12 @@
           <section class="set"><span>{tr('Bildqualität beim Senden', 'Photo quality when sending')}<small>{tr('Gesendet wird ein aufrecht gedrehtes JPEG in sRGB mit höchstens 9,2 MB.', 'Sends an upright JPEG in sRGB of at most 9.2 MB.')}</small></span><select class="field" value={a.preferences.upload_profile} onchange={(e) => pref({ upload_profile: e.currentTarget.value })} aria-label={tr('Bildqualität', 'Photo quality')}>{#each Object.entries(a.upload_profiles) as [k, p]}<option value={k}>{({ compact: tr('Kompakt', 'Compact'), balanced: tr('Ausgewogen', 'Balanced'), high: tr('Maximum', 'Maximum') })[k] ?? p.label}, {p.max_edge} px</option>{/each}</select></section>
           <section class="set"><span>{tr('Foto ist schon auf dem Rahmen', 'Photo is already on the frame')}</span><select class="field" value={a.preferences.duplicate_policy} onchange={(e) => pref({ duplicate_policy: e.currentTarget.value })} aria-label={tr('Verhalten bei vorhandenen Fotos', 'Handling of existing photos')}><option value="skip">{tr('Überspringen', 'Skip')}</option><option value="reselect">{tr('Wieder einblenden', 'Show again')}</option><option value="reupload">{tr('Neu hochladen', 'Upload again')}</option></select></section>
         {/if}
+
+      {:else if app.settings === 'extensions'}
+        <p class="muted">{tr('Eine Erweiterung ist eine einzelne .mjs-Datei. Sie erscheint im Rechtsklick-Menü der Bilder, sobald sie im Ordner liegt.', 'An extension is a single .mjs file. It shows up in the right-click menu of your photos as soon as it is in the folder.')}</p>
+        <div class="row"><button class="btn primary" onclick={() => run(() => api.extensions.openFolder())}>{tr('Ordner öffnen', 'Open folder')}</button><button class="btn" onclick={() => run(async () => { await api.extensions.addExample(); await app.loadExtensions(); })}>{tr('Beispiel hinzufügen', 'Add the example')}</button></div>
+        {#each app.extensions as e (e.file)}<section class="set"><span>{e.name}<small class={{ bad: e.error }}>{e.error ?? e.file}</small></span></section>{/each}
+        <p class="faint small">{tr('Erweiterungen laufen mit deinen Rechten und können Dateien ändern, auch wenn der Schreibschutz an ist. Nimm nur solche, denen du vertraust.', 'Extensions run with your rights and can change files even while protection is on. Only use ones you trust.')}</p>
 
       {:else if app.settings === 'shortcuts'}
         {#each keys as [title, list]}<h3>{title}</h3><dl>{#each list as [k, l]}<dt><kbd>{k}</kbd></dt><dd>{l}</dd>{/each}</dl>{/each}

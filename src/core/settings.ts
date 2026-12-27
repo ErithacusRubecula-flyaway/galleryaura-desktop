@@ -14,7 +14,7 @@ export function setSetting(ctx: Ctx, key: string, value: string): void {
   run(ctx.db, 'INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', key, String(value));
 }
 
-function getJson<T>(ctx: Ctx, key: string, fallback: T): T {
+export function getJson<T>(ctx: Ctx, key: string, fallback: T): T {
   try {
     const raw = getSetting(ctx, key);
     return raw ? (JSON.parse(raw) as T) : fallback;

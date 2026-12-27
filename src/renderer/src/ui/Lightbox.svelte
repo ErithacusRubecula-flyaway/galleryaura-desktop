@@ -9,7 +9,7 @@
   import { frameRatio } from '../lib/frames.ts';
   import { bytes, date, num, tr } from '../lib/i18n.svelte.ts';
   import { imageMenu, run } from '../lib/menus.ts';
-  import { attempt } from '../lib/overlay.svelte.ts';
+  import { attempt, overlay } from '../lib/overlay.svelte.ts';
 
   const cache = new Map<number, ImageItem>();
   const warm = new Map<number, HTMLImageElement>();
@@ -120,7 +120,7 @@
   }
 
   function key(event: KeyboardEvent) {
-    if (app.modal || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (app.modal || overlay.menu || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
     // Space and Enter belong to a focused button.
     if ((event.key === ' ' || event.key === 'Enter') && (event.target as Element).closest?.('button')) return;
     const table: Record<string, () => unknown> = {

@@ -4,6 +4,7 @@ import { cleanFolders } from './clean.ts';
 import type { Ctx } from './context.ts';
 import { all, get, hasTable, run, tx } from './db.ts';
 import { parseFolders } from './images.ts';
+import { getJson, setSetting } from './settings.ts';
 import { baseName, dirPrefix, isWithin, normalizePath, samePath } from './util.ts';
 
 export function findRootId(ctx: Ctx, folder: string): number | null {
@@ -66,6 +67,10 @@ export function relocateFolder(ctx: Ctx, from: string, to: string): void {
       if (!folders.some((f) => isWithin(f, from))) continue;
       const next = cleanFolders(folders.map((f) => (isWithin(f, from) ? moved(f) : f)));
       run(ctx.db, 'UPDATE collections SET folders_json = ? WHERE id = ?', JSON.stringify(next), c.id);
+    }
+    const targets = Object.entries(getJson<Record<string, string>>(ctx, 'quick_targets', {}));
+    if (targets.some(([, f]) => isWithin(f, from))) {
+      setSetting(ctx, 'quick_targets', JSON.stringify(Object.fromEntries(targets.map(([d, f]) => [d, isWithin(f, from) ? moved(f) : f]))));
     }
     for (const r of all<{ id: number; path: string; label: string }>(ctx.db, 'SELECT id, path, label FROM roots')) {
       if (!isWithin(r.path, from)) continue;

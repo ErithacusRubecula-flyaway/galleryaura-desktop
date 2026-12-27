@@ -99,8 +99,17 @@ export async function folderTree(ctx: Ctx): Promise<FolderNode[]> {
 }
 
 /** Topmost folders below the roots that contain no files. */
+const LEFTOVERS = new Set(['thumbs.db', 'desktop.ini', '.ds_store']);
+
+/** Nothing inside but empty folders and the leftovers Explorer creates by itself. */
+export async function isEmptyFolder(dir: string): Promise<boolean> {
+  for (const e of await readdir(dir, { withFileTypes: true })) {
+    if (e.isDirectory() ? !(await isEmptyFolder(path.win32.join(dir, e.name))) : !LEFTOVERS.has(e.name.toLowerCase())) return false;
+  }
+  return true;
+}
+
 export async function emptyFolders(ctx: Ctx): Promise<string[]> {
-  const ignored = new Set(['thumbs.db', 'desktop.ini', '.ds_store']);
   const result: string[] = [];
   async function walk(dir: string, isRoot: boolean): Promise<boolean> {
     let entries;
@@ -116,7 +125,7 @@ export async function emptyFolders(ctx: Ctx): Promise<string[]> {
       if (e.isDirectory() && !SKIP_DIRS.has(e.name.toLowerCase())) {
         if (await walk(full, false)) emptyChildren.push(full);
         else empty = false;
-      } else if (!ignored.has(e.name.toLowerCase())) empty = false;
+      } else if (!LEFTOVERS.has(e.name.toLowerCase())) empty = false;
     }
     // The root itself is never offered.
     if (!empty || isRoot) result.push(...emptyChildren);

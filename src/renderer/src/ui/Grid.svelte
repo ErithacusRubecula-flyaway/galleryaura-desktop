@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Check, FileOutput, Heart } from '@lucide/svelte';
   import type { ImageItem } from '@shared/types.ts';
-  import { onMount, untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { addFolder, copyFiles, favorite, onFrame } from '../lib/actions.ts';
   import { app } from '../lib/app.svelte.ts';
   import { media } from '../lib/bridge.ts';
@@ -34,32 +34,55 @@
   // Restore the scroll position once the first page of a tab is there.
   let restored = -1;
   $effect(() => {
-    const { key, scroll } = untrack(() => app.tab);
     void app.active;
-    if (app.items.length && restored !== key && view) {
+    if (!app.items.length || !view) return;
+    untrack(() => {
+      const { key, scroll } = app.tab;
+      if (restored === key) return;
       restored = key;
-      const target = scroll ?? 0;
-      requestAnimationFrame(() => view?.scrollTo({ top: target }));
-    }
+      anchor = null;
+      requestAnimationFrame(() => view?.scrollTo({ top: scroll ?? 0 }));
+    });
   });
   // Bring the last viewed photo back into sight when the viewer closes.
-  let last: number | null = null;
+  let last: { id: number; index: number } | null = null;
   $effect(() => {
-    if (app.viewer) last = app.viewer.ids[app.viewer.index] ?? null;
-    else if (last !== null) {
-      const c = untrack(() => plan.cells[app.items.findIndex((i) => i.id === last)]);
+    if (app.viewer) last = { id: app.viewer.ids[app.viewer.index]!, index: app.viewer.index };
+    else if (last) {
+      const { id, index } = last;
       last = null;
-      if (c && view && (c.y + PAD < view.scrollTop || c.y + c.h + PAD > view.scrollTop + view.clientHeight)) view.scrollTo({ top: c.y - view.clientHeight / 3 });
+      void untrack(() => reveal(id, index));
     }
   });
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  async function reveal(id: number, index: number) {
+    await app.loadTo(index);
+    await tick();
+    const c = plan.cells[app.items.findIndex((i) => i.id === id)];
+    if (c && view && (c.y + PAD < view.scrollTop || c.y + c.h + PAD > view.scrollTop + view.clientHeight)) view.scrollTo({ top: c.y - view.clientHeight / 3 });
+  }
+  // The topmost photo stays in place when size, layout or window width change.
+  let anchor: { id: number; offset: number } | null = null;
+  let held = -1;
+  $effect(() => {
+    void [app.size, app.layout, width];
+    untrack(() => {
+      const c = anchor && view ? plan.cells[app.items.findIndex((i) => i.id === anchor!.id)] : undefined;
+      if (!c || !view) return;
+      view.scrollTop = c.y - anchor!.offset;
+      held = view.scrollTop;
+    });
+  });
   function scrolled() {
     top = view!.scrollTop;
-    const tab = app.tab;
-    clearTimeout(timer);
-    timer = setTimeout(() => { tab.scroll = top; app.saveSession(); }, 300);
+    // While a tab is being switched the list is empty for a moment and jumps to 0.
+    if (!app.items.length || restored !== app.tab.key) return;
+    app.tab.scroll = top;
+    app.saveSession();
+    if (Math.abs(top - held) < 2) return;
+    held = -1;
+    const n = plan.cells.findIndex((c) => c.y + c.h + PAD > top);
+    anchor = n < 0 || top < PAD ? null : { id: app.items[n]!.id, offset: plan.cells[n]!.y - top };
   }
-  onMount(() => () => clearTimeout(timer));
 
   function click(event: MouseEvent, item: ImageItem) {
     if (event.shiftKey) app.range(item.id);
@@ -155,7 +178,7 @@
 
 <style>
   .wrap { position: relative; min-height: 0; }
-  .view { position: relative; height: 100%; overflow: auto; overflow-anchor: none; }
+  .view { scrollbar-gutter: stable; position: relative; height: 100%; overflow: auto; overflow-anchor: none; }
   .canvas { position: relative; }
   .tile { position: absolute; border-radius: 6px; background: var(--raised); contain: layout style; }
   .photo { display: block; width: 100%; height: 100%; padding: 0; border: 0; border-radius: inherit; background: none; overflow: hidden; }

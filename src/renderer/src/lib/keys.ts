@@ -20,6 +20,7 @@ export function onKey(event: KeyboardEvent): void {
   };
   if (key === 'F11') return use(() => api.desktop.toggleFullscreen());
   if (app.modal) return;
+  if (key === 'Escape' && overlay.menu) return use(() => (overlay.menu = null));
   const digit = /^(?:Digit|Numpad)(\d)$/.exec(event.code)?.[1];
 
   if (ctrlKey && !altKey) {
@@ -59,7 +60,7 @@ export function onKey(event: KeyboardEvent): void {
   const ids = current();
   const images = () => api.library.imagesByIds(ids);
   switch (key.length === 1 ? key.toLowerCase() : key) {
-    case 'Escape': return use(() => (overlay.menu ? (overlay.menu = null) : app.fullscreen ? api.desktop.exitFullscreen() : app.selected.clear()));
+    case 'Escape': return use(() => (app.fullscreen ? api.desktop.exitFullscreen() : app.selected.clear()));
     case 'Delete': return ids.length ? use(() => trash(ids)) : undefined;
     case 'F2': return ids.length === 1 ? use(async () => rename((await images())[0]!)) : undefined;
     case 'a': return ids.length ? use(async () => frameAction(shiftKey ? (await images()).slice(0, 1) : await images(), { beam: shiftKey })) : undefined;

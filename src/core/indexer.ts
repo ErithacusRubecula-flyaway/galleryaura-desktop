@@ -1,5 +1,5 @@
 import type { Dirent } from 'node:fs';
-import { readdir, stat } from 'node:fs/promises';
+import { readdir, realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { AppError } from '../shared/api.ts';
 import type { ScanStatus } from '../shared/types.ts';
@@ -161,7 +161,22 @@ export function createIndexer(ctx: Ctx) {
       });
     };
 
-    const stack: { dir: string; entries?: Dirent[] }[] = [{ dir: start, entries: top }];
+    // Junctions, links and cloud placeholders: node reports them all as links, so look at what they lead to.
+    // `via` holds the real folders a link was followed from; a link back into one of them would never end.
+    const follow = async (dir: string, name: string, via: string[]): Promise<{ kind: 'file' } | { kind: 'dir'; via: string[] } | null> => {
+      try {
+        const full = path.win32.join(dir, name);
+        const s = await stat(full);
+        if (s.isFile()) return { kind: 'file' };
+        if (!s.isDirectory()) return null;
+        const [here, target] = await Promise.all([realpath(dir), realpath(full)]);
+        const chain = [...via, here];
+        return chain.some((c) => isWithin(c, target)) ? null : { kind: 'dir', via: chain };
+      } catch {
+        return null;
+      }
+    };
+    const stack: { dir: string; entries?: Dirent[]; via: string[] }[] = [{ dir: start, entries: top, via: [] }];
     while (stack.length && !cancelled) {
       const next = stack.pop()!;
       const dir = next.dir;
@@ -177,9 +192,11 @@ export function createIndexer(ctx: Ctx) {
       }
       const files: Dirent[] = [];
       for (const e of entries) {
-        if (e.isDirectory()) {
-          if (recursive && !SKIP_DIRS.has(e.name.toLowerCase())) stack.push({ dir: path.win32.join(dir, e.name) });
-        } else if (e.isFile() && IMAGE_EXTENSIONS.has(path.win32.extname(e.name).toLowerCase())) files.push(e);
+        const image = IMAGE_EXTENSIONS.has(path.win32.extname(e.name).toLowerCase());
+        const link = e.isSymbolicLink() ? await follow(dir, e.name, next.via) : null;
+        if (e.isDirectory() || link?.kind === 'dir') {
+          if (recursive && !SKIP_DIRS.has(e.name.toLowerCase())) stack.push({ dir: path.win32.join(dir, e.name), via: link?.kind === 'dir' ? link.via : next.via });
+        } else if ((e.isFile() || link) && image) files.push(e);
       }
       await mapLimit(files, CONCURRENCY, async (e) => {
         if (cancelled) return;

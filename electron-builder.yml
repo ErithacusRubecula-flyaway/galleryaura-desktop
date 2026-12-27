@@ -1,0 +1,14 @@
+appId: io.github.erithacusrubecula.galleryaura
+productName: GalleryAura
+directories: { output: dist, buildResources: build }
+# The interface and everything else is bundled into out/, only sharp stays a real module.
+files: [out/**, package.json, "!**/*.map"]
+asarUnpack: ["node_modules/sharp/**", "node_modules/@img/**"]
+electronLanguages: [en-US, de]
+win:
+  icon: build/icon.png
+  target: [{ target: nsis, arch: x64 }, { target: portable, arch: x64 }]
+# One click, only for the current user, so no administrator is needed.
+nsis: { oneClick: true, perMachine: false, artifactName: "GalleryAura-Setup.${ext}", deleteAppDataOnUninstall: false }
+portable: { artifactName: "GalleryAura-Portable.${ext}" }
+publish: null

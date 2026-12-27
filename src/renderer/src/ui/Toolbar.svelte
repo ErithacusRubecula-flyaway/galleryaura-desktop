@@ -15,7 +15,8 @@
   function search(value: string, now = false) {
     text = value;
     clearTimeout(timer);
-    const go = () => (app.listing ? app.change({ q: value }) : value.trim() && app.open({ view: 'all', q: value }));
+    const { key } = app.tab;
+    const go = () => app.search(key, value);
     if (now) go();
     else timer = setTimeout(go, 200);
   }
@@ -78,7 +79,7 @@
 
 <style>
   header { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
-  .title { display: flex; flex: 1; align-items: baseline; gap: 10px; min-width: 90px; white-space: nowrap; }
+  .title { display: flex; flex: 1; align-items: baseline; gap: 10px; min-width: 150px; white-space: nowrap; }
   .search { position: relative; display: flex; flex: 0 1 230px; align-items: center; min-width: 120px; }
   .search > :global(svg) { position: absolute; left: 10px; color: var(--faint); pointer-events: none; }
   .search input { width: 100%; padding: 0 28px 0 31px; }
@@ -90,5 +91,5 @@
   .phone { position: relative; }
   .phone b { position: absolute; top: 1px; right: 0; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: var(--on-accent); font-size: 10px; line-height: 14px; }
   h3 { margin-bottom: 6px; }
-  @media (max-width: 1240px) { header :global(.btn:has(svg)) { gap: 0; font-size: 0; } .sort select { width: 40px; color: transparent; } .sort option { color: var(--text); } }
+  @media (max-width: 1380px) { header :global(.btn:has(svg)) { gap: 0; font-size: 0; } .sort select { width: 40px; color: transparent; } .sort option { color: var(--text); } }
 </style>

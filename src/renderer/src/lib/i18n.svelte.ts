@@ -8,6 +8,16 @@ export const i18n = new I18n();
 /** Both texts stand next to each other in the code, so none can go missing. */
 export const tr = (de: string, en: string): string => (i18n.lang === 'de' ? de : en);
 
+/** The core reports lists of errors in German. This turns the phrases it uses into English. */
+const PHRASES: [RegExp, string][] = [
+  [/Ursprungspfad ist belegt/g, 'The original place is taken'], [/Nicht mehr vorhanden/g, 'No longer there'], [/Ziel existiert bereits/g, 'Already exists at the target'],
+  [/Quelldatei fehlt\.?/g, 'The source file is missing.'], [/Im Ziel liegt keine gleichnamige Datei mehr, die Quelle bleibt erhalten\./g, 'The target no longer has a file of that name, the source was kept.'],
+  [/Im Ziel liegt ein Ordner mit diesem Namen\./g, 'The target has a folder of that name.'], [/Laufwerk nicht erreichbar\./g, 'The drive cannot be reached.'],
+  [/Die Kopie ist unvollständig, die Quelle bleibt erhalten\./g, 'The copy is incomplete, the source was kept.'],
+  [/Port (\d+) auf (\S+) konnte nicht gebunden werden\./g, 'Port $1 on $2 is not available.']
+];
+export const foreign = (text: string): string => (i18n.lang === 'de' ? text : PHRASES.reduce((t, [de, en]) => t.replace(de, en), text));
+
 export const locale = (): string => (i18n.lang === 'de' ? 'de-DE' : 'en-GB');
 export const num = (n: number): string => n.toLocaleString(locale());
 export const photos = (n: number): string => `${num(n)} ${n === 1 ? tr('Bild', 'photo') : tr('Bilder', 'photos')}`;

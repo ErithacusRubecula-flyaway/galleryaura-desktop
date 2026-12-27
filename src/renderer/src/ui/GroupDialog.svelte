@@ -45,7 +45,7 @@
 <Modal title={group ? tr('Gruppe bearbeiten', 'Edit group') : tr('Neue Gruppe', 'New group')} width={600} {close}>
   <form id="group" class="stack" onsubmit={(e) => { e.preventDefault(); void save(false); }}>
     <div class="two">
-      <label>{tr('Name', 'Name')}<input class="field" data-focus bind:value={name} maxlength="120" /></label>
+      <label>{tr('Name', 'Name')}<input class="field" data-focus bind:value={name} maxlength="80" /></label>
       <label>{tr('Taste zum Zuordnen', 'Key to assign photos')}
         <select class="field" bind:value={hotkey}><option value="">{tr('Keine', 'None')}</option>{#each '1234567890' as d}<option value={d}>{tr('Strg', 'Ctrl')}+{d} {owner(d) ? tr(`(bisher ${owner(d)})`, `(now ${owner(d)})`) : ''}</option>{/each}</select>
       </label>
