@@ -1,0 +1,38 @@
+{
+  "name": "galleryaura",
+  "productName": "GalleryAura",
+  "version": "3.0.0-alpha.1",
+  "description": "Local photo gallery for Windows with always-on-top slideshows, safe file management and digital photo frame support.",
+  "author": "ErithacusRubecula",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "start": "electron-vite preview",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "check:ui": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@lucide/svelte": "^1.96.0",
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "electron": "^45.8.2",
+    "electron-vite": "^6.0.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,15 @@
+node_modules/
+out/
+dist/
+data/
+test-results/
+playwright-report/
+*.log
+*.db
+*.db-shm
+*.db-wal
+.env
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
