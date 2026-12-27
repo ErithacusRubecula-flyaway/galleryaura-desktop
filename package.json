@@ -2,7 +2,7 @@
   "name": "galleryaura",
   "productName": "GalleryAura",
   "version": "3.0.0-beta.1",
-  "description": "Local photo gallery for Windows with always-on-top slideshows, safe file management and digital photo frame support.",
+  "description": "Unofficial local photo gallery for Windows with always-on-top slideshows, safe file management and digital photo frame support. Not affiliated with Aura.",
   "author": "ErithacusRubecula",
   "license": "MIT",
   "repository": {

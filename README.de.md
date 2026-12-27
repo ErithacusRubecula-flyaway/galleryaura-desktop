@@ -1,10 +1,12 @@
-# GalleryAura
+# GalleryAura (inoffiziell)
 
 *[English version](README.md)*
 
 **Eine Fotogalerie für Windows, die mit deinen vorhandenen Ordnern arbeitet.** Fotos per Tastendruck sortieren, Diashows über anderen Fenstern schweben lassen, zu Hause alles am Handy ansehen und die Lieblingsbilder auf einen digitalen Bilderrahmen bringen.
 
 Deine Fotos bleiben, wo sie sind. Kein Import, kein Konto, keine Cloud.
+
+GalleryAura ist ein inoffizielles, privates Projekt. Es stammt nicht von Aura, dem Hersteller der Rahmen, und ist dort weder freigegeben noch unterstützt.
 
 **[Für Windows herunterladen](../../releases/latest)** · [Erweiterung schreiben](docs/extensions.md) (Englisch) · [Fotos auf einen Aura-Rahmen bringen](docs/aura.md) (Englisch)
 

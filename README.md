@@ -1,10 +1,12 @@
-# GalleryAura
+# GalleryAura (unofficial)
 
 *[Deutsche Fassung](README.de.md)*
 
 **A photo gallery for Windows that works on the folders you already have.** Sort photos with a key press, let slideshows float above your other windows, look through everything on your phone at home, and get your favourites onto a digital photo frame.
 
 Your photos stay where they are. No import, no account, no cloud.
+
+GalleryAura is an unofficial private project. It is not made, approved or supported by Aura, the maker of the frames.
 
 **[Download for Windows](../../releases/latest)** · [Write an extension](docs/extensions.md) · [Getting photos onto an Aura frame](docs/aura.md)
 
