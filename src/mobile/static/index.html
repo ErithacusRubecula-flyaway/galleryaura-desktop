@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1114" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GalleryAura">
+  <meta name="referrer" content="no-referrer">
+  <title>GalleryAura</title>
+  <link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+  <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Slim Top Header (56px) -->
+    <header class="top-header" id="topHeader">
+      <button type="button" class="icon-btn header-back hidden" id="btnBack" aria-label="Zurück">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="header-titles">
+        <h1 class="header-title" id="headerTitle">Ordner</h1>
+        <p class="header-subtitle" id="headerSubtitle">Wird geladen…</p>
+      </div>
+
+      <button type="button" class="icon-btn header-options" id="btnOptions" aria-label="Ansicht und Optionen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-scroll" id="mainScroll" tabindex="-1">
+      <!-- Optional Breadcrumb Trail (for nested subfolders) -->
+      <nav class="breadcrumb-bar hidden" id="breadcrumbBar" aria-label="Ordnerpfad"></nav>
+
+      <!-- Optional Search Bar (only shown on "Alle" tab) -->
+      <div class="search-bar-wrap hidden" id="searchBarWrap">
+        <div class="search-input-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"/>
+            <path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="search" id="searchInput" class="search-input" placeholder="Fotos durchsuchen…" autocomplete="off" enterkeyhint="search" aria-label="Fotos durchsuchen">
+          <button type="button" class="search-clear hidden" id="btnSearchClear" aria-label="Suche leeren">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Content Mount -->
+      <div id="contentRoot" class="content-root"></div>
+
+      <!-- Infinite Scroll Sentinel -->
+      <div id="loadSentinel" class="load-sentinel hidden" aria-hidden="true">
+        <span class="spinner"></span>
+      </div>
+    </main>
+
+    <!-- Floating Action Button (FAB) for Fullscreen Slideshow -->
+    <button type="button" class="fab-slideshow hidden" id="fabSlideshow" aria-label="Diashow starten">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+        <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/>
+      </svg>
+      <span>Diashow</span>
+    </button>
+
+    <!-- 4-Tab Bottom Navigation Bar -->
+    <nav class="bottom-nav" id="bottomNav" aria-label="Hauptnavigation">
+      <button type="button" class="nav-tab active" data-tab="folders" aria-current="page">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Ordner</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="groups">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+          </svg>
+        </span>
+        <span class="nav-label">Gruppen</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="favorites">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+        </span>
+        <span class="nav-label">Favoriten</span>
+      </button>
+
+      <button type="button" class="nav-tab" data-tab="all">
+        <span class="nav-icon-pill">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2.5"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="M21 15l-5-5L5 21"/>
+          </svg>
+        </span>
+        <span class="nav-label">Alle</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Options Bottom-Sheet -->
+  <div class="sheet-backdrop hidden" id="optionsBackdrop" role="dialog" aria-modal="true" aria-labelledby="optionsSheetTitle">
+    <div class="bottom-sheet" id="optionsSheet">
+      <div class="sheet-handle-bar" id="optionsHandle">
+        <span class="sheet-handle"></span>
+      </div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="optionsSheetTitle">Ansicht &amp; Optionen</h2>
+        <button type="button" class="icon-btn" id="btnCloseOptions" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-body">
+        <!-- Sortierung -->
+        <section class="sheet-section">
+          <h3 class="sheet-section-label">Sortierung</h3>
+          <div class="option-grid-2" id="sortOptions">
+            <button type="button" class="option-pill" data-sort="mtime:desc">Neueste</button>
+            <button type="button" class="option-pill" data-sort="mtime:asc">Älteste</button>
+            <button type="button" class="option-pill" data-sort="filename:asc">Name A–Z</button>
+            <button type="button" class="option-pill" data-sort="random:desc">Zufällig</button>
+          </div>
+        </section>
+
+        <!-- Grid-Spalten -->
+        <section class="sheet-section">
+          <h3 class="sheet-section-label">Raster-Spalten</h3>
+          <div class="segmented-control" id="columnOptions">
+            <button type="button" class="seg-btn" data-cols="2">2 Spalten</button>
+            <button type="button" class="seg-btn" data-cols="3">3 Spalten</button>
+            <button type="button" class="seg-btn" data-cols="4">4 Spalten</button>
+          </div>
+        </section>
+
+        <!-- Unterordner einbeziehen -->
+        <section class="sheet-section">
+          <button type="button" class="toggle-row" id="toggleSubfolders" role="switch" aria-checked="false">
+            <span class="toggle-texts">
+              <span class="toggle-title">Unterordner einbeziehen</span>
+              <span class="toggle-desc">Zeigt alle Fotos aus Unterordnern direkt mit an</span>
+            </span>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </button>
+        </section>
+
+        <!-- Diashow-Tempo -->
+        <section class="sheet-section">
+          <h3 class="sheet-section-label">Diashow-Tempo</h3>
+          <div class="segmented-control" id="intervalOptions">
+            <button type="button" class="seg-btn" data-interval="3">3s</button>
+            <button type="button" class="seg-btn" data-interval="5">5s</button>
+            <button type="button" class="seg-btn" data-interval="8">8s</button>
+            <button type="button" class="seg-btn" data-interval="15">15s</button>
+          </div>
+        </section>
+
+        <!-- Diashow-Shuffle -->
+        <section class="sheet-section">
+          <button type="button" class="toggle-row" id="toggleShuffle" role="switch" aria-checked="true">
+            <span class="toggle-texts">
+              <span class="toggle-title">Zufällige Diashow</span>
+              <span class="toggle-desc">Fotos in der Diashow mischen</span>
+            </span>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </button>
+        </section>
+
+        <div class="sheet-meta-footer" id="galleryStatsFooter">Schreibgeschützt · Lokales WLAN</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flicker-Free 3-Slide Lightbox & Slideshow Overlay -->
+  <div class="lightbox hidden" id="lightbox" role="dialog" aria-modal="true" aria-label="Fotoansicht">
+    <div class="lb-backdrop" id="lbBackdrop"></div>
+
+    <!-- 3-Slide Carousel Stage -->
+    <div class="lb-viewport" id="lbViewport">
+      <div class="lb-track" id="lbTrack">
+        <div class="lb-slide" data-slot="prev">
+          <div class="lb-stage">
+            <img class="lb-img lb-thumb" alt="" decoding="async">
+            <img class="lb-img lb-preview" alt="" decoding="async">
+          </div>
+        </div>
+        <div class="lb-slide" data-slot="current">
+          <div class="lb-stage" id="lbCurrentStage">
+            <img class="lb-img lb-thumb" alt="" decoding="async">
+            <img class="lb-img lb-preview" alt="" decoding="async">
+          </div>
+        </div>
+        <div class="lb-slide" data-slot="next">
+          <div class="lb-stage">
+            <img class="lb-img lb-thumb" alt="" decoding="async">
+            <img class="lb-img lb-preview" alt="" decoding="async">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Slideshow Progress Bar -->
+    <div class="lb-progress-wrap hidden" id="lbProgressWrap" aria-hidden="true">
+      <div class="lb-progress-bar" id="lbProgressBar"></div>
+    </div>
+
+    <!-- Top HUD -->
+    <div class="lb-hud lb-hud-top" id="lbHudTop">
+      <button type="button" class="icon-btn lb-btn" id="btnLbClose" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 18l-6-6 6-6"/>
+        </svg>
+      </button>
+
+      <div class="lb-counter" id="lbCounter">1 / 1</div>
+
+      <div class="lb-top-actions">
+        <button type="button" class="icon-btn lb-btn" id="btnLbInfo" aria-label="Foto-Details">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M12 16v-4M12 8h.01"/>
+          </svg>
+        </button>
+        <button type="button" class="icon-btn lb-btn" id="btnLbSlideshowToggle" aria-label="Diashow starten oder pausieren">
+          <svg class="icon-play" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11.02-6.86a1 1 0 0 0 0-1.7L9.52 4.29A1 1 0 0 0 8 5.14z"/>
+          </svg>
+          <svg class="icon-pause hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom HUD -->
+    <div class="lb-hud lb-hud-bottom" id="lbHudBottom">
+      <div class="lb-caption">
+        <div class="lb-filename" id="lbFilename"></div>
+        <div class="lb-foldername" id="lbFoldername"></div>
+      </div>
+
+      <div class="lb-slideshow-bar hidden" id="lbSlideshowBar">
+        <button type="button" class="lb-ctrl-btn" id="btnSsPlayPause" aria-label="Pause oder Fortsetzen">Pause</button>
+        <button type="button" class="lb-ctrl-btn" id="btnSsShuffle" aria-label="Zufall umschalten">Zufall</button>
+        <button type="button" class="lb-ctrl-btn" id="btnSsInterval" aria-label="Tempo ändern">5s</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Info Bottom-Sheet (Swipe up in Lightbox or tap Info) -->
+  <div class="sheet-backdrop hidden" id="infoBackdrop" role="dialog" aria-modal="true" aria-labelledby="infoSheetTitle">
+    <div class="bottom-sheet" id="infoSheet">
+      <div class="sheet-handle-bar" id="infoHandle">
+        <span class="sheet-handle"></span>
+      </div>
+      <div class="sheet-header">
+        <h2 class="sheet-title" id="infoSheetTitle">Foto-Details</h2>
+        <button type="button" class="icon-btn" id="btnCloseInfo" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <dl class="info-list" id="infoList"></dl>
+        <a class="btn-download-original" id="btnDownloadOriginal" href="#" target="_blank" rel="noopener" download>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Original herunterladen</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Revoked (401) Fullscreen Notice -->
+  <div class="session-overlay hidden" id="sessionOverlay" role="alertdialog" aria-modal="true" aria-labelledby="sessionTitle">
+    <div class="session-card">
+      <div class="session-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2 class="session-title" id="sessionTitle">Sitzung beendet</h2>
+      <p class="session-text">Deine Verbindung wurde getrennt oder ist abgelaufen. Bitte scanne einen neuen QR-Code in GalleryAura am PC.</p>
+      <button type="button" class="btn-retry-session" id="btnRetrySession">Neu laden</button>
+    </div>
+  </div>
+</body>
+</html>

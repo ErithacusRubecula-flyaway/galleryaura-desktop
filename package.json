@@ -11,8 +11,7 @@
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
-    "check": "tsc --noEmit -p tsconfig.json",
-    "check:ui": "svelte-check --tsconfig ./tsconfig.json",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
     "test": "vitest run",
     "e2e": "playwright test"
   },
@@ -24,6 +23,7 @@
   "devDependencies": {
     "@lucide/svelte": "^1.96.0",
     "@playwright/test": "^1.66.1",
+    "@sveltejs/ts-content-mapper": "^0.2.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",

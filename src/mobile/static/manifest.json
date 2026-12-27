@@ -1,0 +1,20 @@
+{
+  "name": "GalleryAura",
+  "short_name": "GalleryAura",
+  "description": "Schreibgeschützte Fotogalerie im lokalen WLAN",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1114",
+  "theme_color": "#0f1114",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' fill='%230f1114'/%3E%3Crect x='96' y='128' width='320' height='256' rx='32' fill='none' stroke='%23e8a33d' stroke-width='22'/%3E%3Ccircle cx='186' cy='212' r='30' fill='%23e8a33d'/%3E%3Cpath d='M124 350 L224 248 L292 316 L340 270 L388 350 Z' fill='%23e8a33d'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

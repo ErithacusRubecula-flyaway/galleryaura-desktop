@@ -1,0 +1,144 @@
+import { expect, test } from './app.ts';
+
+const names = (page: import('@playwright/test').Page) => page.locator('.tile .photo').evaluateAll((all) => all.map((e) => e.getAttribute('aria-label')));
+
+test('first start offers to add a folder', async ({ gallery: { page, pick, photos } }) => {
+  await expect(page.getByText('Welche Bilder möchtest du sehen?')).toBeVisible();
+  await pick(photos);
+  await page.getByRole('button', { name: 'Ordner hinzufügen' }).last().click();
+  await expect(page.locator('nav').getByRole('button', { name: /^Alle Bilder/ })).toContainText('7', { timeout: 15_000 });
+});
+
+test('search, filters, sorting and subfolders', async ({ gallery: { page, scan, open } }) => {
+  await scan();
+  await open(/^Alle Bilder/);
+  await expect(page.locator('.tile')).toHaveCount(7);
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('berg_');
+  await expect(page.locator('.tile')).toHaveCount(4);
+  await expect(page.getByRole('tab', { name: 'Suche: berg_' })).toBeVisible();
+  await page.getByRole('button', { name: 'Suche leeren' }).click();
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByRole('button', { name: 'Hoch', exact: true }).click();
+  await expect(page.locator('.tile')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Quadrat' }).click();
+  await expect(page.locator('.tile')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+  await page.getByRole('button', { name: 'Full HD' }).click();
+  await expect(page.locator('.tile')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+  await page.keyboard.press('Escape');
+  await page.getByLabel('Sortierung').selectOption('name:desc');
+  await expect.poll(() => names(page)).toEqual(['strand.jpg', 'meer_2.jpg', 'meer_1.jpg', 'berg_3.jpg', 'berg_3.jpg', 'berg_2.jpg', 'berg_1.jpg']);
+  await page.getByLabel('Sortierung').selectOption('size:desc');
+  await expect.poll(async () => (await names(page))[0]).toBe('strand.jpg');
+  await page.getByRole('button', { name: /auf- oder zuklappen/ }).first().click();
+  await open(/^Meer$/);
+  await expect(page.locator('.tile')).toHaveCount(4);
+  await page.getByRole('button', { name: 'Filter' }).click();
+  await page.getByLabel('Unterordner einbeziehen').uncheck();
+  await expect(page.locator('.tile')).toHaveCount(3);
+});
+
+test('viewer: keys, zoom, info, favourite and history', async ({ gallery: { page, scan, open, tile, call } }) => {
+  await scan();
+  await open(/^Alle Bilder/);
+  await tile('berg_1.jpg').locator('.photo').click();
+  const viewer = page.getByRole('dialog');
+  await expect(viewer.getByText('1 / 7')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.getByText('2 / 7')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(viewer.getByText('7 / 7')).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(viewer.getByText('1 / 7')).toBeVisible();
+  await page.mouse.move(600, 400);
+  await page.mouse.wheel(0, 100);
+  await expect(viewer.getByText('2 / 7')).toBeVisible();
+  await page.keyboard.press('Home');
+  await expect(viewer.getByRole('button', { name: '100 %' })).toBeVisible();
+  await page.keyboard.press('+');
+  await expect(viewer.getByRole('button', { name: '120 %' })).toBeVisible();
+  await page.keyboard.press('0');
+  await page.keyboard.press('r');
+  await expect(viewer.locator('.stage img')).toHaveAttribute('style', /rotate\(90deg\)/);
+  await page.keyboard.press('i');
+  await expect(viewer.getByRole('heading', { name: 'Info' })).toBeVisible();
+  await page.keyboard.press('v');
+  await expect(viewer.getByRole('button', { name: 'Favorit' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('h');
+  await expect(viewer.getByRole('button', { name: 'Favorit' })).toBeHidden();
+  await page.waitForTimeout(400);
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveCount(0);
+  await expect(page.locator('nav').getByRole('button', { name: /^Zuletzt angesehen/ })).not.toContainText('n0');
+  expect((await call<{ total_recent: number }>('library.stats')).total_recent).toBeGreaterThan(0);
+  await open(/^Favoriten/);
+  await expect(page.locator('.tile')).toHaveCount(1);
+});
+
+test('groups by key, button and drop, and the unsorted view', async ({ gallery: { page, scan, open, tile } }) => {
+  await scan();
+  await page.getByRole('button', { name: 'Neue Gruppe' }).first().click();
+  await page.getByLabel('Name', { exact: true }).fill('Beste');
+  await page.getByLabel('Taste zum Zuordnen').selectOption('1');
+  await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+  const group = page.locator('[data-drop=group]');
+  await expect(group).toContainText('Beste');
+  await open(/^Alle Bilder/);
+  await tile('berg_1.jpg').locator('.pick').click({ force: true });
+  await tile('meer_1.jpg').locator('.photo').click({ modifiers: ['Shift'] });
+  await expect(page.getByText('5 ausgewählt')).toBeVisible();
+  await page.keyboard.press('Control+1');
+  await expect(page.getByText('+5 → Beste')).toBeVisible();
+  await expect(group).toContainText('5');
+  await page.keyboard.press('Control+1');
+  await expect(page.getByText('5 aus Beste entfernt')).toBeVisible();
+  await page.keyboard.press('Escape');
+  const a = (await tile('strand.jpg').boundingBox())!, b = (await group.boundingBox())!;
+  await page.mouse.move(a.x + 50, a.y + 50);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 80, a.y + 50, { steps: 3 });
+  await page.mouse.move(b.x + 40, b.y + 10, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByText('+1 → Beste')).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await open(/^Unsortiert/);
+  await expect(page.locator('.tile')).toHaveCount(6);
+  await page.keyboard.press('Control+1');
+  await expect(page.locator('.tile')).toHaveCount(1);
+});
+
+test('rubber band selection and comparison', async ({ gallery: { page, scan, open, tile } }) => {
+  await scan();
+  await open(/^Alle Bilder/);
+  const a = (await tile('berg_1.jpg').boundingBox())!, b = (await tile('berg_2.jpg').boundingBox())!;
+  await page.mouse.move(a.x - 8, a.y - 8);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 40, b.y + 40, { steps: 6 });
+  await page.mouse.up();
+  await expect(page.getByText('2 ausgewählt')).toBeVisible();
+  await page.keyboard.press('c');
+  await expect(page.getByRole('dialog', { name: 'Vergleich' }).locator('figure')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('2 ausgewählt')).toHaveCount(0);
+});
+
+test('tabs, language, theme and size survive a restart', async ({ gallery }) => {
+  const { scan, open } = gallery;
+  await scan();
+  await open(/^Alle Bilder/);
+  await gallery.page.keyboard.press('Control+t');
+  await open(/^Favoriten/);
+  await gallery.page.getByRole('button', { name: 'Ansicht' }).click();
+  await gallery.page.getByRole('button', { name: 'Ganze Bilder' }).click();
+  await gallery.page.locator('aside footer').getByRole('button', { name: 'Einstellungen' }).click();
+  await gallery.page.getByRole('button', { name: 'Dunkel' }).click();
+  await gallery.page.waitForTimeout(600);
+  await gallery.restart();
+  await expect(gallery.page.getByRole('tab')).toHaveText(['Alle Bilder', 'Favoriten']);
+  await expect(gallery.page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  expect(await gallery.call('settings.getUi')).toMatchObject({ layout: 'masonry', theme: 'dark' });
+});

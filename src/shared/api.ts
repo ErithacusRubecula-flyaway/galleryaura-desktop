@@ -39,6 +39,8 @@ export interface CoreApi {
     assign: M<[id: number, imageIds: number[], mode: 'add' | 'remove' | 'toggle'], T.AssignResult>;
     addFolder: M<[id: number, folder: string], T.Collection>;
     removeFolder: M<[id: number, folder: string], T.Collection>;
+    /** Remembers the slideshow window of a group. Minimum 220x150, no events. */
+    setPipBounds: M<[id: number, bounds: { x: number; y: number; width: number; height: number }], void>;
     /** Copies or moves all images of a group into a real folder. */
     exportTo: M<[id: number, folder: string, mode: 'copy' | 'move'], { done: number; errors: string[] }>;
   };
@@ -181,6 +183,9 @@ export interface DesktopApi {
   pip: {
     config: M<[], T.PipConfig & { items: T.ImageItem[] }>;
     toggleOnTop: M<[], boolean>;
+    /** Moves the calling window, screen coordinates in DIP. */
+    moveTo: M<[x: number, y: number], void>;
+    position: M<[], { x: number; y: number }>;
     setInterval: M<[seconds: number], void>;
     openInMain: M<[imageId: number], void>;
     close: M<[], void>;
